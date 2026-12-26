@@ -16,8 +16,9 @@ Zuletzt nachgeführt: 26.12.2026
       (F am Rechner), auch Swapper-Paare als Favorit. Im Spiel bestätigt am 26.12.2026.
       Code in `src/portal.ts`, `src/menu/input.ts`, `core/figure_notes.rs`
       (`favourite_pairs` in `menu-figures.json`)
-- [ ] Portal-Menü leert beim Öffnen das Portal (`startEmpty` in `src/portal.ts`), nicht
-      in Spielmodi und nicht die Figuren von Freunden. Im Spiel noch nicht bestätigt
+- [x] Portal-Menü leert beim Öffnen das Portal (`startEmpty` in `src/portal.ts`), nicht
+      in Spielmodi und nicht die Figuren von Freunden. LT holt den letzten Skylander
+      zurück. Im Spiel bestätigt am 26.12.2026
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 
