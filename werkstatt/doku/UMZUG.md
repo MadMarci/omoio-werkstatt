@@ -3,7 +3,7 @@
 ## Was wo liegt
 | Was | Wo | Woher es wiederkommt |
 |---|---|---|
-| Quellcode, Doku, Mods, Werkzeuge | dieses Repo | `git clone` |
+| Quellcode, Doku, Mods, Werkzeuge | dieses Repo: https://github.com/MadMarci/omoio-werkstatt (privat) | `git clone` |
 | Programm und Spielstände der Werkstatt | PC: `Emulator\Mods\Programm` | bauen, dann einrichten |
 | Ausgepacktes SWAP Force | PC: `Emulator\Mods\Spiel` | „Jetzt einrichten“ |
 | Alte Spielstände | PC: `Emulator\Mods\Sicherungen` | nur dort, selbst sichern |
