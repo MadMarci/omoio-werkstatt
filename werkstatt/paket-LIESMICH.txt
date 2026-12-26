@@ -22,7 +22,7 @@ Eigene Mods     jeder Mod ein eigener Ordner
 Spiel           das ausgepackte SWAP Force und die Originaldateien
 Sicherungen     Spielstände und Figuren, die ersetzt wurden
 Werkzeuge       kleine Python-Skripte zum Lesen der Spieldateien
-Quellcode       unsere Änderungen am Omoio-Quellcode
+Quellcode       das ganze Projekt als eine Datei (git bundle)
 Doku            was wir herausgefunden haben
 "Spiel" und "Sicherungen" legt das Programm selbst an.
 

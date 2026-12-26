@@ -44,7 +44,7 @@ sagen "Oberfläche"
 npx tauri icon werkstatt/symbol/werkstatt-1024.png >/dev/null
 npm run build
 
-sagen "Programm (beim ersten Mal 15 bis 30 Minuten)"
+sagen "Programm (beim ersten Mal etwa 10 bis 30 Minuten)"
 export RUSTC_BOOTSTRAP=1
 cd src-tauri
 # tauri-build sucht hier nach einem Ordner, den neue Cargo-Fassungen nicht
@@ -59,12 +59,14 @@ if [ "${1:-}" = testen ]; then
   T=$(mktemp -d)
   python3 "$WURZEL/werkstatt/testdaten.py" "$T/disc"
   genisoimage -quiet -J -joliet-long -r -o "$T/t.iso" "$T/disc"
-  EXE=$(cargo test --release --features tauri/custom-protocol --lib --no-run 2>&1 | tee /dev/stderr | grep -oE 'target/[^)]*\.exe' | tail -1)
+  cargo test --release --features tauri/custom-protocol --lib --no-run 2>&1 | tee "$T/bau.log"
+  EXE=$(grep -oE 'target/[^)]*\.exe' "$T/bau.log" | tail -1)
   cp "$LADER" "$(dirname "$EXE")/"
   # Eine leere Umgebung, weil manche Variablen Wine abstürzen lassen.
   (cd "$(dirname "$EXE")" && env -i HOME="$T" PATH=/usr/bin:/bin WINEDEBUG=-all WINEDLLOVERRIDES=mscoree,mshtml= \
     WERKSTATT_ISO="Z:$T/t.iso" WERKSTATT_MODS="Z:$WURZEL/werkstatt/mods" \
     wine "./$(basename "$EXE")" werkstatt --test-threads=1 --nocapture)
+  env -i HOME="$T" PATH=/usr/bin:/bin wineserver -w || true
   rm -rf "$T"
 fi
 
