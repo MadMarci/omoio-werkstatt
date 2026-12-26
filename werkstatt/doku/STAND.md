@@ -25,6 +25,9 @@ Zuletzt nachgeführt: 26.12.2026
 - [ ] Eigener Skylander „Master Debater“, Stufe 1 auf Basis von Grim Creeper: Farben, Tempo,
       Angriffszeiten. An einer Kopie geprüft, im Spiel noch nicht bestätigt. Das Aussehen
       ist abgenommen. Alles dazu in `werkstatt/figuren/master-debater`
+- [ ] Knöpfe im Spiel: PlayStation, Xbox oder Nintendo. Beim Spiel unter „This game“, „Mod
+      Settings“. An Kopien der echten Archive geprüft, im Spiel noch nicht bestätigt. Nur
+      Bilder, keine Belegung. Wie es geht: `SPIELDATEIEN.md`, „Knöpfe im Spiel“
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 

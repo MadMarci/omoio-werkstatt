@@ -92,6 +92,32 @@ Bilddaten selbst sind Little Endian wie am PC.
 DXT5. Für Figuren kommt die neue Textur darum als ganze Datei unter `archive` in die Mod.
 Einspielen und Zurücksetzen ist an einer Kopie geprüft, im Spiel noch nicht bestätigt.
 
+## Knöpfe im Spiel
+Es gibt keine fertigen Xbox-Bilder in der PS3-Fassung. Die Symbole liegen an drei Stellen:
+
+| Wo | Was |
+|---|---|
+| `essentialui.pak`, `fonts\proximanova-body.igz` | Tasten in Texten und Menüs: ein Bild 256 x 129, ARGB ungepackt, ab 0x31600 |
+| `permanent_ps3.pak`, `models\ui\buttonprompt\ps3\*.igz` | Tasten in der Spielwelt als 3D-Modell, die Farbe kommt aus `colormap_*` (4 x 4) |
+| `permanent_ps3.pak`, `juicestandard_turbo_cross_10.igz` | Kreuz der Turbo-Anzeige, DXT5, steht auf dem Kopf |
+
+In der Schrift sind Zeichen mit Tasten belegt: `ʘ` Kreuz, `^` Kreis, `` ` `` Dreieck, `~` Quadrat,
+`[` L1, `]` R1, `<` L2, `>` R2, `{` linker Stick, `}` rechter Stick.
+
+**Modelle:** Jedes hat Teile (`igPS3EdgeGeometrySegment`), ein Teil ist das Zeichen, die
+anderen Knopf und Rand. Zeiger: obere 5 Bit plus 1 ist der Abschnitt, untere 27 Bit die Stelle
+darin. Punkte sind 3 x float, dazu je 16 Byte Normale, Tangente, UV (half) und Farbe. Die
+Dreiecke sind gepackt, Lesen und Schreiben steht in `werkstatt/knoepfe/knopfmodell.py`. Neue
+Daten kommen ans Ende des Abschnitts, Größen und Zeiger werden angepasst.
+
+**Einbau:** `werkstatt/knoepfe/bauen.py` zeichnet die Symbole und schreibt
+`src-tauri/src/knoepfe/xbox.bin` und `nintendo.bin`. Darin stehen nur eigene Bytes und welche
+Stellen des Originals bleiben, dazu Prüfsummen. Die Werkstatt setzt die Dateien auf dem PC
+zusammen, vor allen Mods. Passt eine Prüfsumme nicht, bleibt das Spiel original.
+Zuordnung nach der Lage: Kreuz ist A (Xbox) oder B (Nintendo), Kreis B oder A, Quadrat X oder
+Y, Dreieck Y oder X. Unverändert: START in Texten und die Stick-Symbole.
+Geprüft an Kopien, im Spiel noch nicht bestätigt.
+
 ## Andere Versionen und Werkzeuge
 - Spyro's Adventure auf der PS3 (BLES01272) ist eine andere Umsetzung mit eigenen
   Formaten (`.lxb`, `.str`, `.apk`). Die Wii-Fassung läuft laut Omoio besser.

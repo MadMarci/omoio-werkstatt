@@ -162,3 +162,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Mod Settings: die Auswahl der Knöpfe bleibt in einer Zeile. */
+.wk-wahl .row-actions { flex-shrink: 0; }
+.wk-wahl .seg { flex-wrap: nowrap; }
