@@ -56,7 +56,18 @@ Archive `pvp_*`, `ringout_*` und `survival_*`, dazu `*_shared` und `*_characters
 
 - Battle: `pvp_barrens`, `pvp_frostguard`, `pvp_mulcan_forge`, `pvp_sandcastle`, `pvp_wildwood_01`
 - Ring Out: `ringout_barrens`, `ringout_mulcan_forge`, `ringout_toweroftime`, `ringout_verdant`, `ringout_wildwoods`
-- Survival: `barrens`, `sandcastle`, `sheepwreck`, `wildwoods`, `frostguard`, je vier Fassungen
+- Survival: `barrens`, `sandcastle`, `sheepwreck`, `wildwoods` und `sv_frostguard`, je vier Fassungen
+
+**Objekte versetzen (im Spiel bestätigt am 26.12.2026):** In `<arena>_ld.mua` oder `_ld2.mua`
+`_position` und `_orient` eines `CPhysicalEntity` ändern. Kollision und Wirkung wandern mit.
+Ein Kaktus stößt um 120 Einheiten zurück, ein Schadenswert ist bei ihm nicht gesetzt.
+
+**Sperre aufheben (im Spiel bestätigt am 26.12.2026):** `ui\arena_selection.igz` in
+`juicedomain_permanent.pak`. Jede Arena ist ein `CArenaItemInfo` (36 Byte): +0x08 Arena,
++0x0C und +0x10 empfohlene Stufe, +0x18 nötiges Story-Level, +0x1C nötige Arena, +0x20
+nötiges Spielzeug. Die Verweise zeigen in die Liste `EXID`, ihr Name ist FNV-1a der
+klein geschriebenen `zoneinfo`-Datei. Zum Aufheben das Feld auf 0 setzen **und** seine
+Stelle aus der Liste `RHND` streichen, bei gleicher Länge.
 
 Das Menü dazu steht in `maps/town/town_state1/town_state1_npcs.mua`
 (`CJuiceBehaviorBattleMenuOption`). Feste Modi: `eGM_Battle`, `eGM_Ringout`,

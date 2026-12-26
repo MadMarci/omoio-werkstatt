@@ -19,6 +19,9 @@ Zuletzt nachgeführt: 26.12.2026
 - [x] Portal-Menü leert beim Öffnen das Portal (`startEmpty` in `src/portal.ts`), nicht
       in Spielmodi und nicht die Figuren von Freunden. LT holt den letzten Skylander
       zurück. Im Spiel bestätigt am 26.12.2026
+- [x] Arenen ändern: Objekte in der `.mua` versetzen (Kollision und Rückstoß wandern
+      mit) und die Sperre einer Arena in `arena_selection.igz` aufheben. Im Spiel
+      bestätigt am 26.12.2026 mit dem Testmod „Arena-Test Sand-Fallgrube“
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 
@@ -30,7 +33,7 @@ Zuletzt nachgeführt: 26.12.2026
    2. Element, Name und Texte einer vorhandenen Figur ändern
    3. eigenes 3D-Modell auf ein vorhandenes Skelett setzen
    4. ganz neue Figur mit eigener Nummer
-3. **Arenen umbauen:** ein Objekt verschieben, dann Sprungfelder und Teleporter,
+3. **Arenen umbauen:** Verschieben klappt. Als Nächstes Sprungfelder und Teleporter,
    zuletzt die Fläche vergrößern
 4. **Skripte schreiben:** Rückweg von C# nach `.vvl`
 
