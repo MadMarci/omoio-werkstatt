@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prüft das Setup unter Wine: Installieren, Aktualisieren und Entfernen. Ein
 # nachgemachtes echtes Omoio muss dabei Byte für Byte gleich bleiben.
-# Aufruf: werkstatt/setup/testen.sh <Omoio-Werkstatt-Setup.exe>
+# Aufruf: werkstatt/setup/testen.sh <Omoio-Werkstatt-Setup.exe> [ältere Setup-Datei]
+# Mit einer älteren Datei wird erst sie installiert und dann aktualisiert.
 set -euo pipefail
 SETUP=$(realpath "$1")
 T=$(mktemp -d)
@@ -29,7 +30,7 @@ VORHER=$(abdruck)
 
 # /D= darf nicht in Anführungszeichen stehen, auch nicht bei Leerzeichen.
 # Das gelingt nur aus einer Batchdatei.
-cp "$SETUP" "$C/setup.exe"
+cp "${2:-$SETUP}" "$C/setup.exe"
 installiere() {
   printf 'start /wait C:\\setup.exe /S /D=%s\r\nexit %%errorlevel%%\r\n' "$1" > "$C/los.bat"
   local e=0; wine_ cmd /c 'C:\los.bat' >/dev/null || e=$?; "${W[@]}" wineserver -w; return $e
@@ -47,9 +48,26 @@ strings -el "$DESKTOP" | grep -q 'Omoio-Werkstatt.exe' || strings "$DESKTOP" | g
 sagen "installiert, Verknüpfung liegt auf dem Desktop"
 
 mkdir -p "$O/Programm/Daten/figures" "$O/Programm/Daten/rpcs3" "$O/Spiel/SWAP Force" "$O/Spiel/Originale" "$O/Sicherungen/a" "$O/Eigene Mods/99 Meine"
-for f in "Programm/Daten/figures/A.sky" "Programm/Daten/rpcs3/rpcs3.exe" "Spiel/SWAP Force/x" "Spiel/Originale/x" "Spiel/spiel-fertig.txt" "Sicherungen/a/x" "Eigene Mods/99 Meine/mod.json"; do echo mein > "$O/$f"; done
+for f in "Programm/Daten/figures/A.sky" "Programm/Daten/rpcs3/rpcs3.exe" "Spiel/SWAP Force/x" "Spiel/Originale/x" "Spiel/spiel-fertig.txt" "Sicherungen/a/x" "Eigene Mods/99 Meine/mod.json" "Programm/Daten/werkstatt.json" "Programm/Daten/menu-figures.json" "Programm/Daten/quellen.json" "Programm/Daten/settings.json"; do echo mein > "$O/$f"; done
+INNEN=$(cd "$O" && find Programm/Daten Spiel Sicherungen "Eigene Mods/99 Meine" -type f -exec sha256sum {} + | sort)
 echo alt > "$O/Programm/WebView2Loader.dll"
+cp "$O/Programm/Omoio-Werkstatt.exe" "$T/alt.exe"
+cp "$SETUP" "$C/setup.exe"
+
+# Läuft die Werkstatt noch, darf nichts ersetzt werden. Ein Programm, das
+# auf Eingaben wartet, steht hier für sie.
+cp "$C/windows/system32/cmd.exe" "$O/Programm/Omoio-Werkstatt.exe"
+sleep 25 | wine_ "$Z\\Programm\\Omoio-Werkstatt.exe" /k >/dev/null 2>&1 &
+sleep 3
+if wine_ cmd /c 'C:\los.bat' >/dev/null; then schlecht "hat eine laufende Werkstatt ersetzt"; fi
+cmp -s "$C/windows/system32/cmd.exe" "$O/Programm/Omoio-Werkstatt.exe" || schlecht "eine laufende Werkstatt wurde angefasst"
+[ "$(cat "$O/Programm/WebView2Loader.dll")" = alt ] || schlecht "bei laufender Werkstatt halb ersetzt"
+"${W[@]}" wineserver -k || true; wait || true
+sagen "eine laufende Werkstatt wird nicht angetastet"
+
 installiere "$Z"
+[ "$INNEN" = "$(cd "$O" && find Programm/Daten Spiel Sicherungen "Eigene Mods/99 Meine" -type f -exec sha256sum {} + | sort)" ] || schlecht "beim Aktualisieren wurde etwas Eigenes verändert"
+if [ -n "${2:-}" ]; then ! cmp -s "$T/alt.exe" "$O/Programm/Omoio-Werkstatt.exe" || schlecht "das Programm ist noch das alte"; fi
 ! cmp -s <(echo alt) "$O/Programm/WebView2Loader.dll" || schlecht "nicht aktualisiert"
 for f in "Programm/Daten/figures/A.sky" "Spiel/SWAP Force/x" "Spiel/spiel-fertig.txt" "Sicherungen/a/x" "Eigene Mods/99 Meine/mod.json"; do [ "$(cat "$O/$f")" = mein ] || schlecht "beim Aktualisieren geändert: $f"; done
 sagen "Aktualisieren lässt Spielstände, Spiel und eigene Mods stehen"

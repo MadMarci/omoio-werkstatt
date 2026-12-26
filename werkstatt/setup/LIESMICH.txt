@@ -8,7 +8,7 @@ STARTEN
    Sonst mit "Ändern" selbst auswählen.
 3. "Jetzt einrichten" klicken und ein paar Minuten warten.
 4. In der Library SWAP Force starten. Mods schaltest du auf der Seite
-   "Werkstatt" an und aus.
+   "Werkstatt" (oben in der Leiste) an und aus.
 
 SPIELSTÄNDE
 Die Werkstatt spielt auf einer Kopie. "Spielstände holen" kopiert aus deinem

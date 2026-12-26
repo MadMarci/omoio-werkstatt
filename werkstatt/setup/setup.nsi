@@ -26,6 +26,9 @@ RequestExecutionLevel user
 !endif
 
 Name "${NAME}"
+Var Titel
+Var Text
+Var Schluss
 OutFile "${AUS}"
 InstallDir "$LOCALAPPDATA\Programs\${NAME}"
 ; Beim zweiten Mal steht der Ordner vom ersten Mal da.
@@ -44,8 +47,9 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "MIT, siehe Lizenz-Omoio.txt"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "seite.bmp"
 !define MUI_ABORTWARNING
 
-!define MUI_WELCOMEPAGE_TITLE "Omoio Werkstatt installieren"
-!define MUI_WELCOMEPAGE_TEXT "Die Werkstatt läuft neben deinem normalen Omoio und bringt Mods in Skylanders SWAP Force. Dein Omoio und deine Spielstände dort bleiben, wie sie sind.$\r$\n$\r$\nDu brauchst:$\r$\n- das normale Omoio, in dem SWAP Force für die PS3 (BLES01860) schon läuft$\r$\n- etwa 15 GB freien Platz$\r$\n$\r$\nDas Spiel selbst ist nicht dabei."
+!define MUI_WELCOMEPAGE_TITLE "$Titel"
+!define MUI_WELCOMEPAGE_TEXT "$Text"
+!define ERSTES_MAL "Die Werkstatt läuft neben deinem normalen Omoio und bringt Mods in Skylanders SWAP Force. Dein Omoio und deine Spielstände dort bleiben, wie sie sind.$\r$\n$\r$\nDu brauchst:$\r$\n- das normale Omoio, in dem SWAP Force für die PS3 (BLES01860) schon läuft$\r$\n- etwa 15 GB freien Platz$\r$\n$\r$\nDas Spiel selbst ist nicht dabei."
 !insertmacro MUI_PAGE_WELCOME
 
 !define MUI_DIRECTORYPAGE_TEXT_TOP "In diesen Ordner kommt alles, auch die ausgepackte Kopie des Spiels (etwa 15 GB). Du kannst den Vorschlag lassen oder einen anderen Ordner wählen, zum Beispiel auf einem größeren Laufwerk."
@@ -54,7 +58,8 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "MIT, siehe Lizenz-Omoio.txt"
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "Fertig installiert"
-!define MUI_FINISHPAGE_TEXT "Auf dem Desktop liegt jetzt „Omoio Werkstatt“.$\r$\n$\r$\nBeim ersten Start zeigt die Werkstatt, wo sie dein Spiel, den Emulator und deine Spielstände gefunden hat. Prüfe das und klicke auf „Jetzt einrichten“."
+!define MUI_FINISHPAGE_TEXT "$Schluss"
+!define SCHLUSS_NEU "Auf dem Desktop liegt jetzt „Omoio Werkstatt“.$\r$\n$\r$\nBeim ersten Start zeigt die Werkstatt, wo sie dein Spiel, den Emulator und deine Spielstände gefunden hat. Prüfe das und klicke auf „Jetzt einrichten“."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Programm\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Omoio Werkstatt starten"
 !insertmacro MUI_PAGE_FINISH
@@ -216,6 +221,21 @@ Function WebView
 FunctionEnd
 
 ; ---- Installieren ----
+
+; Ist schon eine Werkstatt da, sagt das Setup, dass es sie nur aktualisiert.
+Function .onInit
+  StrCpy $Titel "Omoio Werkstatt installieren"
+  StrCpy $Text "${ERSTES_MAL}"
+  StrCpy $Schluss "${SCHLUSS_NEU}"
+  ReadRegStr $0 HKCU "${UNKEY}" "InstallLocation"
+  ReadRegStr $1 HKCU "${UNKEY}" "DisplayVersion"
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0\Programm\${EXE}"
+    StrCpy $Titel "Omoio Werkstatt aktualisieren"
+    StrCpy $Text "Auf diesem PC ist schon die Fassung $1. Dieses Setup macht daraus die Fassung ${FASSUNG}.$\r$\n$\r$\nLösche vorher nichts. Lass den vorgeschlagenen Ordner stehen, dann bleiben Spiel, Spielstände, Favoriten, Einstellungen und eigene Mods erhalten.$\r$\n$\r$\nSchließe die Werkstatt, falls sie noch offen ist."
+    StrCpy $Schluss "Die Werkstatt ist jetzt Fassung ${FASSUNG}. Du musst nichts neu einrichten."
+  ${EndIf}
+FunctionEnd
 
 Section "Programm"
   ; Ohne Fenster hat die Ordnerseite nicht geprüft.

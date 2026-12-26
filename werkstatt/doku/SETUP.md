@@ -2,7 +2,7 @@
 
 `werkstatt/bauen.sh` baut `werkstatt/paket-setup/Omoio-Werkstatt-Setup.exe`, eine Datei von
 etwa 10 MB. Die Nummer der Fassung steht in `werkstatt/setup/FASSUNG`, vor jeder neuen
-Weitergabe erhöhen.
+Weitergabe erhöhen. Die Seite „Werkstatt“ zeigt sie neben dem Titel.
 
 ## Was es tut
 1. Ordner wählen, Vorschlag `%LOCALAPPDATA%\Programs\Omoio Werkstatt`. Abgelehnt werden die
@@ -12,14 +12,18 @@ Weitergabe erhöhen.
    gefunden hat. Jede Zeile lässt sich ändern (`Daten/quellen.json`). Dann „Jetzt einrichten“.
 
 Voraussetzung ist das normale Omoio mit Emulator und Firmware. Fehlt es, zeigt die Seite
-den Link dorthin. Ohne Omoio zu laufen ist auf später verschoben (Marcel, 26.12.2026).
+den Link dorthin. Die Seite steht oben in der Leiste
+und unter Settings; „Spielstände holen“ und „Zurückschreiben“ erscheinen erst nach dem
+Einrichten. Ohne Omoio zu laufen ist auf später verschoben (Marcel, 26.12.2026).
 
 ## Regeln
 - Das Setup schreibt und löscht nie in `%LOCALAPPDATA%\Omoio` oder `%APPDATA%\Omoio`.
   `werkstatt/setup/testen.sh` prüft das Byte für Byte und muss vor jeder Weitergabe laufen.
 - `src-tauri/installer-hooks.nsh` gehört zum richtigen Omoio: dessen Entfernen räumt genau
   dort auf. **Nie für die Werkstatt benutzen**, also nie `tauri build` mit Installer.
-- Aktualisieren lässt `Daten`, `Spiel`, `Sicherungen` und fremde Mods stehen.
+- Aktualisieren heißt: neues Setup über das alte, nichts vorher löschen. `Daten`, `Spiel`,
+  `Sicherungen` und fremde Mods bleiben. Läuft die Werkstatt, wartet das Setup. Mit der vorigen
+  Setup-Datei als zweiter Angabe prüft `testen.sh` genau diesen Weg.
 - Entfernen löscht nur das Programm. Spielkopie und Spielstände der Werkstatt nur mit Haken.
 - Die Werkstatt nutzt den Server von Omoio für kurze Codes nicht mehr
   (`SERVER` in `coop/meeting.rs`). Zusammen spielen geht mit den langen Codes.

@@ -11,6 +11,8 @@ const PLACES: [ViewId, string][] = [
   ["skylanders", "Skylanders"],
   ["trophies", "Trophies"],
   ["catalogue", "Catalogue"],
+  // Auch unter Settings, aber dort hat sie niemand gesucht.
+  ["werkstatt", "Werkstatt"],
   ["settings", "Settings"],
 ];
 
@@ -93,7 +95,7 @@ export function renderTitlebar(): HTMLElement {
     for (const button of buttons) {
       const place = button.dataset.view as ViewId;
       button.classList.toggle("gone", empty[place] === true && view !== place);
-      const here = place === "settings" ? isSettings(view) : place === view;
+      const here = place === "settings" ? isSettings(view) && view !== "werkstatt" : place === view;
       if (here) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }

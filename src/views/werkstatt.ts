@@ -1,5 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import fassung from "../../werkstatt/setup/FASSUNG?raw";
 import "../styles/werkstatt.css";
 import {
   onWerkstattFortschritt,
@@ -19,6 +20,9 @@ import { icon } from "../components/icons";
 import { asksFirst, button, confirming, row, section, toggle } from "../components/settingRow";
 import { store } from "../state";
 import type { View } from "./view";
+
+/// Dieselbe Nummer wie im Setup, damit zwei Leute vergleichen können.
+const UNTERTITEL = `Deine Spielwiese neben dem richtigen Omoio · Fassung ${fassung.trim()}`;
 
 /// Was gerade läuft und was zuletzt gesagt wurde. Bleibt hier, weil die
 /// Seite währenddessen verlassen und neu gezeichnet werden kann.
@@ -235,7 +239,7 @@ function ersterStart(stand: WerkstattStand): HTMLElement[] {
   const los = row(
     "Einrichten",
     bereit
-      ? "Kopiert alles in die Werkstatt und packt SWAP Force aus. Braucht etwa 15 GB und ein paar Minuten. Deine Originale werden dabei nur gelesen."
+      ? "Kopiert alles in die Werkstatt und packt SWAP Force aus. Braucht etwa 15 GB und ein paar Minuten. Deine Originale werden dabei nur gelesen. Danach erscheinen hier „Spielstände holen“, „Zurückschreiben“ und die Mods."
       : "Oben fehlt noch etwas."
   );
   const knopf = button(laeuft ? "Läuft …" : "Jetzt einrichten", () =>
@@ -264,7 +268,7 @@ export async function renderWerkstatt(): Promise<View> {
 
   if (!stand.eingerichtet) {
     content.append(melden, ...ersterStart(stand));
-    return { title: "Werkstatt", subtitle: "Deine Spielwiese neben dem richtigen Omoio", content };
+    return { title: "Werkstatt", subtitle: UNTERTITEL, content };
   }
 
   const mods = stand.mods.map((mod) => {
@@ -314,5 +318,5 @@ export async function renderWerkstatt(): Promise<View> {
   hinweis.textContent = "Vor jedem Kopieren wird der Stand, der ersetzt wird, unter „Sicherungen“ aufgehoben.";
   content.append(h, spielstaende(stand), melden, ...(beide.length ? [frage()] : []), hinweis);
   content.append(section("Mods für SWAP Force", ...mods, ordner.row, zurueck.row), section("Programm", link.row));
-  return { title: "Werkstatt", subtitle: "Deine Spielwiese neben dem richtigen Omoio", content };
+  return { title: "Werkstatt", subtitle: UNTERTITEL, content };
 }
