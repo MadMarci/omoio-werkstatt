@@ -1,0 +1,20 @@
+{
+  "name": "Schneller Eruptor",
+  "beschreibung": "Eruptors Lava-Ausbruch zündet nach 0,1 statt 0,45 Sekunden, mit dem Upgrade „Schnelle Eruption“ fast sofort.",
+  "aenderungen": [
+    {
+      "archiv": "eruptor.pak",
+      "datei": "behavior_events\\skylanders\\eruptor\\eruptor_combat.igx",
+      "art": "text",
+      "suche": "<object refname=\"Blast\" root=\"True\" type=\"CCEBehaviorEvent\">\r\n    <var name=\"_behaviorEventName\" value=\"Eruption_Blast\" />\r\n    <var name=\"_time\" value=\"0.45\" />",
+      "ersetze": "<object refname=\"Blast\" root=\"True\" type=\"CCEBehaviorEvent\">\r\n    <var name=\"_behaviorEventName\" value=\"Eruption_Blast\" />\r\n    <var name=\"_time\" value=\"0.1\" />"
+    },
+    {
+      "archiv": "eruptor.pak",
+      "datei": "behavior_events\\skylanders\\eruptor\\eruptor_combat.igx",
+      "art": "text",
+      "suche": "<object refname=\"QuickBlast\" root=\"True\" type=\"CCEBehaviorEvent\">\r\n    <var name=\"_behaviorEventName\" value=\"Eruption_Blast\" />\r\n    <var name=\"_time\" value=\"0.1\" />",
+      "ersetze": "<object refname=\"QuickBlast\" root=\"True\" type=\"CCEBehaviorEvent\">\r\n    <var name=\"_behaviorEventName\" value=\"Eruption_Blast\" />\r\n    <var name=\"_time\" value=\"0.01\" />"
+    }
+  ]
+}

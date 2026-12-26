@@ -73,3 +73,16 @@ Bausteine aus anderen Leveln: `SpawnerComponentData`, `TimerComponentData`,
   Archive und Texturen, wird nicht mehr weiterentwickelt
 - [igRewrite8](https://github.com/NefariousTechSupport/igRewrite8): Beschreibung der
   Skripte und Formate, nur für neuere Spiele gedacht
+
+## Angriffe einer Figur ändern
+Am Beispiel `eruptor.pak`, alles lesbares XML:
+
+- `behavior_events\skylanders\<figur>\<figur>_combat.igx`: Zeitablauf jedes Angriffs.
+  `_time` ist der Zeitpunkt in Sekunden. `CCEAttackSpawn` erzeugt ein Geschoss,
+  `CCEBehaviorEvent` löst den nächsten Abschnitt aus.
+- `characters\skylanders\<figur>\<figur>_characterdata.igx`: Leben, Tempo, Schaden,
+  Verbesserungen. `..._characterdata_de.igx`: deutsche Namen und Beschreibungen.
+- Eruptors Ausbruch: Aufladen `Blast` 0,45 s, mit „Schnelle Eruption“ `QuickBlast`
+  0,1 s. Danach folgt `clip_eruption_blast` mit Lava ab etwa 0,04 s.
+- Lavaklumpen fliegen schon nach 0,085 s los, dort gibt es nichts zu verkürzen.
+- Welche Taste welchen Angriff auslöst, ist noch nicht nachgesehen.
