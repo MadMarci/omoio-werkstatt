@@ -3748,6 +3748,34 @@ drive({
   },
 });
 
+/// The menu opens on an empty portal, so the next Skylander takes one press
+/// and nothing has to come off by hand first, a swapper's two halves least of
+/// all. A run decides itself who is on, and a friend's figures are theirs.
+/// Each Skylander's slots go one after the other and last, so the one to
+/// bring back is a whole swapper, and not a trap or an item.
+async function startEmpty() {
+  if (modes.running()) return;
+  const skylanders = playing().map(({ slots, name }) => ({ name, slots: slots.filter((slot) => !guests.has(slot)) }));
+  const played = new Set(skylanders.flatMap(({ slots }) => slots));
+  const rest = filled()
+    .filter(({ slot }) => !played.has(slot) && !guests.has(slot))
+    .map(({ slot }) => ({ name: calledIn(slot), slots: [slot] }));
+  const leaving = [...rest, ...skylanders].filter(({ slots }) => slots.length > 0);
+  if (leaving.length === 0) return;
+  for (const slot of leaving.flatMap(({ slots }) => slots)) {
+    if (onPortal[slot] && !(await takeOffSlot(slot, onPortal[slot]))) return;
+  }
+  zone = "grid";
+  render();
+  const last = toBringBack();
+  const names = leaving.map(({ name }) => name);
+  notify({
+    kind: "done",
+    title: names.length > 1 ? "The portal is empty" : `${names[0]} is off the portal`,
+    detail: last && (opener !== "LT" || named("LT") === "L") ? `${named("LT")} brings ${nameOf(last)} back.` : undefined,
+  });
+}
+
 /// Shown again: what is already held down, such as the button that opened
 /// the menu, is not taken as a press, and a change still under way says so.
 async function show() {
@@ -3789,6 +3817,7 @@ async function show() {
     else if (wasOn) showOwn();
     await refresh();
     await loadOffers();
+    await act(startEmpty);
     await modes.opened();
     const late = await latePadNote().catch(() => null);
     if (late) notify({ kind: "info", title: late, detail: "Choose who plays on it in Settings, under Controllers." });
