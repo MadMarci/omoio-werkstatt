@@ -34,7 +34,10 @@ Spielständen. Gebastelt wird in der Omoio Werkstatt.
 - `src-tauri/src/ort.rs`: alle Daten neben der exe in `Daten`
 - `src/views/werkstatt.ts`, `src/styles/werkstatt.css`: die Seite
 - Neue Befehle müssen in `lib.rs` **und** `src-tauri/permissions/main.toml`
+- Portal-Menü (Favoriten, Leerräumen, Tasten): `werkstatt/doku/PORTAL.md`. Neue Befehle
+  dafür auch in `src-tauri/permissions/portal.toml`
 - Bauen und testen: `werkstatt/bauen.sh testen`
+- Portal-Menü ohne Spiel ansehen und prüfen: `python3 test/portal/ansehen.py bilder`
 
 ## Dateien auf den PC bringen
 Über die Claude-Desktop-App, Ordner `Emulator` verbinden. Die exe ist größer als
