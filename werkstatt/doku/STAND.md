@@ -12,6 +12,10 @@ Zuletzt nachgeführt: 26.12.2026
 - [x] Desktop-Verknüpfung. Auf dem PC noch nicht bestätigt
 - [x] „Schneller Eruptor“ (Zeiten in `eruptor_combat.igx`): im Spiel bestätigt am
       26.12.2026. Testmod, danach entfernt
+- [x] Portal-Menü: Register „Favourites“ neben „Saved“, Stern mit View am Controller
+      (F am Rechner), auch Swapper-Paare als Favorit. Im Spiel bestätigt am 26.12.2026.
+      Code in `src/portal.ts`, `src/menu/input.ts`, `core/figure_notes.rs`
+      (`favourite_pairs` in `menu-figures.json`)
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 
@@ -38,6 +42,12 @@ dazu als Vorschlag für das Konto des Nutzers. Vorher keinen Skill anlegen.
 | `mod-bauen` | fertig, liegt unter `.claude/skills/mod-bauen` |
 | `arena-umbauen` | die erste umgebaute Arena spielbar ist |
 | `werkstatt-veroeffentlichen` | eine neue Fassung ohne Hilfe gebaut und abgelegt wurde |
+
+## Bekannte Lücken
+- „Spielstände holen“ ersetzt die Favoritenliste der Werkstatt ohne Sicherung,
+  „Zurückschreiben“ gibt Favoriten nicht zurück. Nötig: Listen beim Holen
+  zusammenführen und `menu-figures.json` mitsichern, beim Zurückschreiben die Sterne
+  einzelner Figuren mitgeben. `favourite_pairs` kennt das richtige Omoio nicht
 
 ## Offene Fragen
 - Wo SWAP Force Element und Nummer einer Figur festlegt
