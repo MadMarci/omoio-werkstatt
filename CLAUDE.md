@@ -1,6 +1,7 @@
 # Omoio Werkstatt: für neue Sitzungen
 
-Zuerst lesen: `werkstatt/doku/STAND.md`. Mit dem Nutzer auf Deutsch und ohne
+Zuerst lesen: `werkstatt/doku/STAND.md`. Was möglich ist und was
+dafür fehlt: `werkstatt/doku/MACHBARKEIT.md`. Mit dem Nutzer auf Deutsch und ohne
 unnötigen Fachjargon sprechen.
 
 ## Worum es geht

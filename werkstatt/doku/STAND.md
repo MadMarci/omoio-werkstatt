@@ -25,6 +25,11 @@ Zuletzt nachgeführt: 26.12.2026
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 
+## Überblick
+Was möglich ist und was dafür fehlt, steht in `MACHBARKEIT.md`, dazu `ONLINE-LOBBY.md` und
+`HAUPTPROGRAMM.md`. Der Nutzer will derzeit nur die Dokumentation, gebaut wird erst auf
+seine Ansage. Seine Priorität ist Online: Lobby für vier mit Link und Turnier.
+
 ## Als Nächstes
 1. **Spiel offenlegen:** alles Lesbare (Level, Texte, Skripte, Dateilisten) in
    `Mods\Spiel` als durchsuchbare Dateien ausgeben
@@ -60,4 +65,6 @@ bestätigt am 26.12.2026). „Zurückschreiben“ gibt sie nicht zurück. Mehr i
 - Wo SWAP Force Element und Nummer einer Figur festlegt
 - Wie `.igz`-Modelle (Netz, Skelett, Gewichte) aufgebaut sind
 - Ob das Spiel zusätzliche Figuren annimmt oder nur Ersatz für vorhandene
-- Welche Arena zuerst dran ist
+- Welche Arena zuerst dran ist (Vorschlag: `pvp_barrens`, ohne Freischaltung)
+- Ob das Spiel zusätzliche Objekte und Arenen annimmt
+- Wie viel Upload der Gastgeber hat
