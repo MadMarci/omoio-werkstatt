@@ -1,0 +1,599 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import {
+  beginImport,
+  cancelImport,
+  droppedKind,
+  gameWarning,
+  getGamesFolder,
+  importArchive,
+  importCheck,
+  importGame,
+  importRoom,
+  listGames,
+  onImportProgress,
+  onScanProgress,
+  scanFolder,
+  setGamesFolder,
+  type ImportCheck,
+  type ImportProgress,
+  type ImportWarning,
+  type ScanProgress,
+  type ScanResult,
+} from "../api";
+import { store } from "../state";
+import { answeredAtImport, firstToOffer, gigabytes, readOnPage } from "./figureRead";
+import { showRun } from "./runProgress";
+import { openSheet } from "./sheet";
+
+/// Disc images, which are played where they are: the PS3's, which RPCS3
+/// boots, the Wii U's, which Cemu reads with the user's keys, and the Wii's
+/// and GameCube's, which Dolphin reads (backends/dolphin/disc.rs). A .bin
+/// picked here is one only when its header says so.
+const DISC_IMAGES = ["wud", "wux", "iso", "gcm", "wbfs", "rvz", "wia", "gcz", "ciso", "tgc", "bin"];
+/// 3DS games Azahar plays where they are. A .cia is unpacked like an archive.
+const CARD_IMAGES = ["3ds", "cci", "cxi", "3dsx"];
+const PLAYED_IN_PLACE = ["wua", ...DISC_IMAGES, ...CARD_IMAGES];
+
+/// Whether a game is one file rather than a folder, by its path. A folder may
+/// have a dot in its name ("Spyro.USA"), so only the endings of the one-file
+/// games Omoio takes count, an .app among them, as a 3DS names its programs.
+export function isOneFile(path: string): boolean {
+  return new RegExp(`\\.(${[...PLAYED_IN_PLACE, "app"].join("|")})$`, "i").test(path);
+}
+
+/// A file or folder that couldn't be imported, by its own name.
+interface Missed {
+  file: string;
+  why: string;
+}
+
+/// Set while an import or a scan runs, which shares one progress and one
+/// Cancel with the next, so nothing else is taken on until it is done.
+let busy = false;
+
+export function importing(): boolean {
+  return busy;
+}
+
+function formatGB(bytes: number): string {
+  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+}
+
+/// Room there is, rounded down, where `gigabytes` rounds up what is needed.
+function wholeGB(bytes: number): string {
+  return `${Math.floor(bytes / 1024 ** 3)} GB`;
+}
+
+export function openImportSheet(): void {
+  sheet();
+}
+
+/// Paths dropped on the window skip the choices: the user has already said what
+/// they want imported.
+///
+/// Kept separate from `openImportSheet` so neither can be wired to `onclick`
+/// by mistake, which would hand a PointerEvent in as a list of paths.
+export function importDropped(paths: string[]): void {
+  sheet(paths);
+}
+
+function sheet(dropped?: string[]): void {
+  const { sheet, close: takeAway } = openSheet("Import a game", close);
+
+  /// What was in the library before, which tells what came in.
+  const before = new Set((store.get().games ?? []).map((game) => game.title_id));
+
+  /// Set while the warning waits for an answer, so closing the sheet any
+  /// way, Escape or a click outside, answers it as Cancel.
+  let answer: ((importIt: boolean) => void) | null = null;
+
+  function close() {
+    if (busy) return;
+    if (answer) {
+      const cancel = answer;
+      answer = null;
+      cancel(false);
+    }
+    takeAway();
+  }
+
+  /// The last step: the figures' own pictures for a game that came in with a
+  /// menu for its toys, asked once and for one game, since they are read one
+  /// game at a time. Closing the sheet another way isn't an answer.
+  async function offerPictures() {
+    const came = (store.get().games ?? []).filter((game) => !before.has(game.title_id));
+    const game = await firstToOffer(came);
+    if (!game) return close();
+    sheet.innerHTML = `
+      <div class="sheet-h">Get the figures' own pictures?</div>
+      <div class="sheet-p">Omoio reads them from your copy of <span class="offered-game"></span>. It downloads a small reader first. Without them the menu shows Omoio's own drawings.</div>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="pictures-no">Not now</button>
+        <button class="btn solid" id="pictures-yes">Get pictures</button>
+      </div>
+    `;
+    sheet.querySelector<HTMLElement>(".offered-game")!.textContent = game.title;
+    const get = sheet.querySelector<HTMLButtonElement>("#pictures-yes")!;
+    sheet.querySelector<HTMLButtonElement>("#pictures-no")!.onclick = () => {
+      answeredAtImport(game.title_id);
+      close();
+    };
+    get.onclick = () => {
+      answeredAtImport(game.title_id);
+      close();
+      readOnPage(game.title_id);
+    };
+    get.focus();
+  }
+
+  function showChoices(note?: string) {
+    busy = false;
+    sheet.innerHTML = `
+      <div class="sheet-h">Import a game</div>
+      <div class="sheet-p">Point Omoio at a folder you've already unpacked, a .7z or .zip archive, a Wii&nbsp;U .wua, a PS3, Wii&nbsp;U, Wii or GameCube disc image, or a decrypted 3DS game.</div>
+      ${note ? `<div class="notice" style="margin-top:16px">${note}</div>` : ""}
+      <div class="sheet-actions">
+        <button class="btn ghost" id="pick-folder">Choose a folder</button>
+        <button class="btn solid" id="pick-archive">Choose a file</button>
+      </div>
+      <div class="sheet-alt">
+        <button class="link-btn" id="pick-scan">Scan a folder for games</button>
+      </div>
+    `;
+    sheet.querySelector<HTMLButtonElement>("#pick-folder")!.onclick = pickFolder;
+    sheet.querySelector<HTMLButtonElement>("#pick-archive")!.onclick = pickArchive;
+    sheet.querySelector<HTMLButtonElement>("#pick-scan")!.onclick = pickScan;
+  }
+
+  /// `counter` is set only when more than one thing was dropped, so a single
+  /// import does not get a needless "1 of 1".
+  function showProgress(progress: ImportProgress, counter = "", room = "") {
+    const pct =
+      progress.stage !== "identifying" && progress.total > 0
+        ? Math.min(100, Math.round((progress.bytes / progress.total) * 100))
+        : null;
+    const label =
+      progress.stage === "identifying"
+        ? "Reading the game…"
+        : `${progress.stage === "checking" ? "Checking the files already unpacked" : "Unpacking"}… ${formatGB(progress.bytes)} of ${formatGB(progress.total)}`;
+    const title = counter ? `Importing ${counter}` : "Importing";
+    showRun(sheet, { title, about: room, doing: label, far: pct === null ? "" : `${pct}%`, percent: pct }, () => void cancelImport());
+  }
+
+  /// One game's warning, filled in by text so a game's own name never goes
+  /// through innerHTML. A Skylanders game the portal menu doesn't work in
+  /// says that first, then how its emulator rates it and any problem it is
+  /// known to have, if those are said.
+  function warningItem(warning: ImportWarning): HTMLElement {
+    const item = document.createElement("li");
+    item.className = "warn-item";
+    item.innerHTML = `
+      <div class="warn-item-h"><span class="warn-item-name"></span><span class="warn-item-console"></span></div>
+    `;
+    item.querySelector<HTMLElement>(".warn-item-name")!.textContent = warning.title;
+    item.querySelector<HTMLElement>(".warn-item-console")!.textContent = warning.console_name;
+    for (const said of [warning.portal, warning.rating, warning.problem, warning.figures]) {
+      if (!said) continue;
+      const line = document.createElement("div");
+      line.className = "warn-item-p";
+      line.textContent = said;
+      item.appendChild(line);
+    }
+    if (warning.better) {
+      const better = document.createElement("div");
+      better.className = "warn-item-better";
+      better.textContent = warning.better;
+      item.appendChild(better);
+    }
+    return item;
+  }
+
+  /// By text, like a warning's: a file can be called anything.
+  function missedItem({ file, why }: Missed): HTMLElement {
+    const item = document.createElement("li");
+    item.className = "warn-item";
+    item.innerHTML = `<div class="warn-item-h"></div><div class="warn-item-p"></div>`;
+    item.querySelector<HTMLElement>(".warn-item-h")!.textContent = file;
+    item.querySelector<HTMLElement>(".warn-item-p")!.textContent = why;
+    return item;
+  }
+
+  /// What a warning, or a list of them, is headed with: a game Omoio can't
+  /// play yet, one that may not run well, or, for Imaginators on the Wii U,
+  /// only what its made figures need.
+  function kicker(warnings: ImportWarning[]): string {
+    if (warnings.every((warning) => warning.portal)) return "Not supported in Omoio yet";
+    if (warnings.some((warning) => warning.rating || warning.problem)) return "May not run well";
+    if (warnings.some((warning) => warning.portal)) return "Not supported in Omoio yet";
+    return "Good to know";
+  }
+
+  /// Asks before a game that may not run well, or a Skylanders game the
+  /// portal menu doesn't work in, is imported. True for Import anyway;
+  /// Cancel, Escape and a click outside the sheet are all false.
+  function confirmWarning(warning: ImportWarning): Promise<boolean> {
+    busy = false;
+    sheet.setAttribute("role", "alertdialog");
+    sheet.setAttribute("aria-labelledby", "warn-title");
+    sheet.setAttribute("aria-describedby", "warn-said");
+    sheet.innerHTML = `
+      <div class="warn-kicker"></div>
+      <div class="sheet-h" id="warn-title"></div>
+      <div class="warn-console"></div>
+      <div id="warn-said"></div>
+      ${warning.better ? `<div class="warn-better"></div>` : ""}
+      <div class="sheet-actions">
+        <button class="btn ghost" id="warn-cancel">Cancel</button>
+        <button class="btn solid" id="warn-import">Import anyway</button>
+      </div>
+    `;
+    sheet.querySelector<HTMLElement>(".warn-kicker")!.textContent = kicker([warning]);
+    sheet.querySelector<HTMLElement>("#warn-title")!.textContent = warning.title;
+    sheet.querySelector<HTMLElement>(".warn-console")!.textContent = warning.console_name;
+    const said = sheet.querySelector<HTMLElement>("#warn-said")!;
+    for (const words of [warning.portal, warning.rating, warning.problem, warning.figures]) {
+      if (!words) continue;
+      const line = document.createElement("div");
+      line.className = "sheet-p warn-rating";
+      line.textContent = words;
+      said.appendChild(line);
+    }
+    const better = sheet.querySelector<HTMLElement>(".warn-better");
+    if (better) better.textContent = warning.better;
+
+    return new Promise((resolve) => {
+      answer = (importIt) => {
+        sheet.setAttribute("role", "dialog");
+        sheet.removeAttribute("aria-labelledby");
+        sheet.removeAttribute("aria-describedby");
+        resolve(importIt);
+      };
+      const choose = (importIt: boolean) => {
+        const chosen = answer;
+        answer = null;
+        chosen?.(importIt);
+      };
+      sheet.querySelector<HTMLButtonElement>("#warn-cancel")!.onclick = () => {
+        choose(false);
+        close();
+      };
+      const importIt = sheet.querySelector<HTMLButtonElement>("#warn-import")!;
+      importIt.onclick = () => choose(true);
+      importIt.focus();
+    });
+  }
+
+  /// What came of the import, once it is done: the games that went in and may
+  /// not run well, and the files that didn't go in, with why.
+  function showWarnings(heading: string, lines: string[], warnings: ImportWarning[], missed: Missed[] = []) {
+    busy = false;
+    sheet.innerHTML = `
+      <div class="sheet-h"></div>
+      ${lines.length > 0 ? `<div class="sheet-p"></div>` : ""}
+      <div class="warn-lists"></div>
+      <div class="sheet-actions">
+        <button class="btn solid" id="warn-done">Done</button>
+      </div>
+    `;
+    sheet.querySelector<HTMLElement>(".sheet-h")!.textContent = heading;
+    const said = sheet.querySelector<HTMLElement>(".sheet-p");
+    if (said) said.textContent = lines.join(" ");
+    const list = (title: string, items: HTMLElement[]) => {
+      if (items.length === 0) return;
+      const head = document.createElement("div");
+      head.className = "sec-h warn-list-h";
+      head.textContent = title;
+      const all = document.createElement("ul");
+      all.className = "warn-list";
+      all.append(...items);
+      sheet.querySelector(".warn-lists")!.append(head, all);
+    };
+    list("Not imported", missed.map(missedItem));
+    list(kicker(warnings), warnings.map(warningItem));
+    const done = sheet.querySelector<HTMLButtonElement>("#warn-done")!;
+    done.onclick = () => void offerPictures();
+    done.focus();
+  }
+
+  /// Imports one game, and says first when it may not run well. That comes
+  /// before the wait: an archive is told by the small file inside that names
+  /// its game. One that can only be told once unpacked is checked after.
+  async function importOne(path: string, kind: "archive" | "other") {
+    busy = true;
+    showProgress({ stage: "identifying", bytes: 0, total: 0 });
+    // From here on Cancel is for this import, the check below included.
+    await beginImport();
+    let check: ImportCheck = { checked: true, warning: null };
+    try {
+      check = await importCheck(path);
+    } catch {
+      // Nothing to warn about. The import itself says what is wrong.
+    }
+    if (check.warning && !(await confirmWarning(check.warning))) return;
+
+    await run(kind === "archive" ? "unpacking" : "identifying", async () => {
+      const game = await (kind === "archive" ? importArchive(path) : importGame(path));
+      if (check.checked) return [];
+      const later = await gameWarning(game.title_id).catch(() => null);
+      return later ? [later] : [];
+    });
+  }
+
+  async function pickFolder() {
+    const picked = await open({ directory: true, multiple: false, title: "Choose a game folder" });
+    if (typeof picked !== "string") return;
+    await importOne(picked, "other");
+  }
+
+  /// Unpacking needs somewhere to put 19 GB, so that is settled before an
+  /// archive starts rather than after the wait. Null once it is, or else why
+  /// not, which is empty when the user backed out.
+  async function noGamesFolder(): Promise<string | null> {
+    if (await getGamesFolder()) return null;
+    const chosen = await open({
+      directory: true,
+      multiple: false,
+      title: "Choose where to keep your games",
+    });
+    if (typeof chosen !== "string") return "";
+    try {
+      await setGamesFolder(chosen);
+      return null;
+    } catch (err) {
+      return typeof err === "string" ? err : "Couldn't save that folder.";
+    }
+  }
+
+  async function pickArchive() {
+    const picked = await open({
+      multiple: false,
+      directory: false,
+      title: "Choose a game file",
+      filters: [
+        { name: "Game archive, disc image or 3DS game", extensions: ["7z", "zip", "cia", ...PLAYED_IN_PLACE] },
+        // A file Omoio can't take gets its reason only once it is picked.
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    if (typeof picked === "string") await runDropped([picked]);
+  }
+
+  function showScanProgress(progress: ScanProgress) {
+    // Finding the games and reading them are two different waits. Counting
+    // folders found says something is happening before a total is knowable.
+    const label =
+      progress.stage === "looking"
+        ? `Looking for games… ${progress.done} found`
+        : `Reading ${progress.title}`;
+    const pct =
+      progress.stage === "reading" && progress.total > 0
+        ? Math.min(100, Math.round((progress.done / progress.total) * 100))
+        : null;
+    const far = pct === null ? "" : `${progress.done} of ${progress.total}`;
+    showRun(sheet, { title: "Scanning", doing: label, far, percent: pct }, () => void cancelImport());
+  }
+
+  function showScanResult(result: ScanResult) {
+    busy = false;
+    const lines = [
+      result.added === 0
+        ? ""
+        : result.added === 1
+          ? "1 game added."
+          : `${result.added} games added.`,
+      result.found_again === 0
+        ? ""
+        : result.found_again === 1
+          ? "1 game found again."
+          : `${result.found_again} games found again.`,
+      result.already_there > 0 ? `${result.already_there} already in your library.` : "",
+      result.encrypted === 0
+        ? ""
+        : `${result.encrypted === 1 ? "1 disc image was" : `${result.encrypted} disc images were`} left out: encrypted, and RPCS3 needs the key file that came with each dump beside it, named like the image and ending .dkey.`,
+      result.without_keys === 0
+        ? ""
+        : `${result.without_keys === 1 ? "1 Wii U disc image was" : `${result.without_keys} Wii U disc images were`} left out: Cemu needs your keys file for them, which you choose in Settings, under Emulators.`,
+      result.same_name === 0
+        ? ""
+        : result.same_name === 1
+          ? "1 Wii U disc image was left out: another game's file has the same name. Rename it after its game, then scan again."
+          : `${result.same_name} Wii U disc images were left out: other games' files have the same names. Rename them after their games, then scan again.`,
+      result.encrypted_3ds === 0
+        ? ""
+        : `${result.encrypted_3ds === 1 ? "1 3DS game was" : `${result.encrypted_3ds} 3DS games were`} left out: encrypted, and Omoio takes only decrypted ones.`,
+      result.packages === 0
+        ? ""
+        : `${result.packages === 1 ? "1 .cia file was" : `${result.packages} .cia files were`} left out: each has to be unpacked, so import them one at a time.`,
+      result.compressed_3ds === 0
+        ? ""
+        : `${result.compressed_3ds === 1 ? "1 3DS game was" : `${result.compressed_3ds} 3DS games were`} left out: compressed, and Omoio takes only uncompressed ones.`,
+      result.archives === 0
+        ? ""
+        : `${result.archives === 1 ? "1 .zip, .7z or .rar file wasn't" : `${result.archives} .zip, .7z or .rar files weren't`} opened. If one is a game, drop it on Omoio to import it. A .rar has to be unpacked first.`,
+      result.not_games === 0
+        ? ""
+        : result.not_games === 1
+          ? "1 file or folder was left out. Import it by itself to see why."
+          : `${result.not_games} files or folders were left out. Import one by itself to see why.`,
+      result.cancelled ? "Stopped early." : "",
+      result.added > 0 ? "Your games stay where they are." : "",
+    ].filter(Boolean);
+    if (result.warnings.length > 0) {
+      showWarnings("Games added", lines, result.warnings);
+      return;
+    }
+    sheet.innerHTML = `
+      <div class="sheet-h">${result.added > 0 ? "Games added" : result.found_again > 0 ? "Games found again" : "Nothing new"}</div>
+      <div class="sheet-p">${
+        lines.join(" ") || "No games were found in that folder."
+      }</div>
+      <div class="sheet-actions">
+        <button class="btn solid" id="scan-done">Done</button>
+      </div>
+    `;
+    sheet.querySelector<HTMLButtonElement>("#scan-done")!.onclick = () => void offerPictures();
+  }
+
+  async function pickScan() {
+    const picked = await open({
+      directory: true,
+      multiple: false,
+      title: "Choose a folder to scan",
+    });
+    if (typeof picked !== "string") return;
+
+    busy = true;
+    showScanProgress({ stage: "looking", done: 0, total: 0, title: "" });
+    const unlisten = await onScanProgress(showScanProgress);
+    try {
+      const result = await scanFolder(picked);
+      store.setGames(await listGames());
+      showScanResult(result);
+    } catch (err) {
+      busy = false;
+      showChoices(typeof err === "string" ? err : "Couldn't scan that folder.");
+    } finally {
+      unlisten();
+    }
+  }
+
+  /// Runs an import with its progress on screen. `job` hands back anything
+  /// to warn about that could only be known once the game was in.
+  async function run(stage: ImportProgress["stage"], job: () => Promise<ImportWarning[]>) {
+    busy = true;
+    showProgress({ stage, bytes: 0, total: 0 });
+    const unlisten = await onImportProgress(showProgress);
+    try {
+      const warnings = await job();
+      store.setGames(await listGames());
+      busy = false;
+      if (warnings.length > 0) {
+        showWarnings("Game added", [], warnings);
+      } else {
+        await offerPictures();
+      }
+    } catch (err) {
+      busy = false;
+      if (err === "cancelled") {
+        showChoices();
+      } else {
+        showChoices(typeof err === "string" ? err : "Couldn't import that game.");
+      }
+    } finally {
+      unlisten();
+    }
+  }
+
+  /// Asked when the archives together need more room than there is. Each one
+  /// is still checked by itself, so those that fit go in.
+  function importsWhatFits(needed: number, free: number): Promise<boolean> {
+    busy = false;
+    sheet.innerHTML = `
+      <div class="sheet-h">Not enough room for all of them</div>
+      <div class="sheet-p">These games need ${gigabytes(needed)} unpacked, and <span class="short">${wholeGB(free)}</span> is free.</div>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="room-back">Back</button>
+        <button class="btn solid" id="room-go">Import what fits</button>
+      </div>
+    `;
+    return new Promise((resolve) => {
+      answer = resolve;
+      sheet.querySelector<HTMLButtonElement>("#room-back")!.onclick = () => {
+        answer = null;
+        resolve(false);
+        showChoices();
+      };
+      const go = sheet.querySelector<HTMLButtonElement>("#room-go")!;
+      go.onclick = () => {
+        answer = null;
+        resolve(true);
+      };
+      go.focus();
+    });
+  }
+
+  /// Imports what was dropped, one at a time so a failure part way through
+  /// still leaves everything before it in the library. One game gets its
+  /// warning before it is imported; several are not stopped for one by one,
+  /// and what may not run well is said once at the end, as a scan does.
+  async function runDropped(dropped: string[]): Promise<void> {
+    // Anything that is not an archive goes to the emulators to read, so a
+    // file they cannot take gets their reason rather than a general one.
+    const kindOf = async (path: string) =>
+      (await droppedKind(path)) === "archive" ? ("archive" as const) : ("other" as const);
+    // A PS3 disc image's key file dropped with it is no game of its own: it
+    // only has to sit beside the image, which RPCS3 reads it from.
+    const keyFile = /\.(dkey|key)$/i;
+    const paths = dropped.length > 1 && dropped.some((path) => !keyFile.test(path))
+      ? dropped.filter((path) => !keyFile.test(path))
+      : dropped;
+
+    if (paths.length === 1) {
+      const kind = await kindOf(paths[0]);
+      const why = kind === "archive" ? await noGamesFolder() : null;
+      if (why !== null) {
+        showChoices(why);
+        return;
+      }
+      await importOne(paths[0], kind);
+      return;
+    }
+
+    busy = true;
+    showProgress({ stage: "identifying", bytes: 0, total: 0 });
+    await beginImport();
+    const kinds = await Promise.all(paths.map(kindOf));
+    if (kinds.includes("archive")) {
+      const why = await noGamesFolder();
+      if (why !== null) return showChoices(why);
+    }
+    const room = await importRoom(paths).catch(() => null);
+    const free = room?.free ?? null;
+    if (room && free !== null && room.needed > free && !(await importsWhatFits(room.needed, free))) return;
+    busy = true;
+    const needs = !room || room.needed === 0 ? "" : `${gigabytes(room.needed)} needed${free === null ? "" : `, ${wholeGB(free)} free`}`;
+    const counter = (at: number) => `${at + 1} of ${paths.length}`;
+    let added = 0;
+    let stopped = false;
+    const missed: Missed[] = [];
+    const warnings: ImportWarning[] = [];
+
+    for (const [at, path] of paths.entries()) {
+      const kind = kinds[at];
+      showProgress({ stage: kind === "archive" ? "unpacking" : "identifying", bytes: 0, total: 0 }, counter(at), needs);
+      const unlisten = await onImportProgress((progress) => showProgress(progress, counter(at), needs));
+      try {
+        const game = await (kind === "archive" ? importArchive(path) : importGame(path));
+        added += 1;
+        const warning = await gameWarning(game.title_id).catch(() => null);
+        if (warning) warnings.push(warning);
+      } catch (err) {
+        // Cancelling stops the run rather than moving to the next one: the
+        // Cancel button means this, not this one.
+        if (err === "cancelled") {
+          stopped = true;
+          break;
+        }
+        // A drive's path ends in a slash: D:\ is named D:.
+        const file = path.replace(/[\\/]+$/, "").split(/[\\/]/).pop()!;
+        missed.push({ file, why: typeof err === "string" ? err : "Couldn't import that game." });
+      } finally {
+        unlisten();
+      }
+    }
+
+    store.setGames(await listGames());
+    busy = false;
+    if (added === 0 && missed.length === 0) return showChoices("Nothing was imported.");
+    if (warnings.length === 0 && missed.length === 0 && !stopped) return offerPictures();
+    const count = added === 0 ? "" : added === 1 ? "1 game added." : `${added} games added.`;
+    const heading = added === 0 ? "Nothing was imported" : added === 1 ? "Game added" : "Games added";
+    showWarnings(heading, [count, stopped ? "Stopped early." : ""].filter(Boolean), warnings, missed);
+  }
+
+  if (dropped && dropped.length > 0) {
+    void runDropped(dropped);
+  } else {
+    showChoices();
+  }
+}
