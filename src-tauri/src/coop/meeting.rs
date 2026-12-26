@@ -30,8 +30,9 @@ mod standin;
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 mod tests;
 
-/// Where the server is. With none, Omoio offers long codes only.
-const SERVER: Option<&str> = Some("https://omoio-meet.omoio.workers.dev/meet");
+/// Where the server is. With none, Omoio offers long codes only. Die
+/// Werkstatt hat keinen: der von Omoio gehört Omoio und ist nicht für uns.
+const SERVER: Option<&str> = None;
 
 const CONTENT_TYPE: &str = "application/x-omoio-meet";
 

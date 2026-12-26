@@ -31,6 +31,12 @@ Zuletzt nachgeführt: 26.12.2026
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 
+- [ ] Setup für Freunde: eine Exe (`werkstatt/setup`), Ordnerwahl, Desktop-Verknüpfung,
+      Entfernen ohne das richtige Omoio anzurühren. Beim ersten Start zeigt die Seite
+      Spiel, Emulator, Spielstände und Figuren und lässt sie ändern. Setzt das normale
+      Omoio voraus. Unter Wine geprüft, auf einem Windows-PC noch nicht bestätigt.
+      Mehr in `SETUP.md`
+
 ## Überblick
 Was möglich ist und was dafür fehlt, steht in `MACHBARKEIT.md`, dazu `ONLINE-LOBBY.md` und
 `HAUPTPROGRAMM.md`. Der Nutzer will derzeit nur die Dokumentation, gebaut wird erst auf

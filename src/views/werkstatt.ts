@@ -1,3 +1,5 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import "../styles/werkstatt.css";
 import {
   onWerkstattFortschritt,
@@ -5,10 +7,12 @@ import {
   werkstattEinrichten,
   werkstattMod,
   werkstattOrdner,
+  werkstattQuelle,
   werkstattStand,
   werkstattVerknuepfung,
   werkstattZuruecksetzen,
   werkstattZurueckschreiben,
+  type WerkstattQuelle,
   type WerkstattStand,
 } from "../api";
 import { icon } from "../components/icons";
@@ -174,6 +178,78 @@ function frage(): HTMLElement {
   return el;
 }
 
+const QUELLEN: Record<WerkstattQuelle["art"], { name: string; titel: string }> = {
+  spiel: { name: "SWAP Force (PS3)", titel: "Ordner des Spiels wählen (der, in dem PS3_GAME liegt)" },
+  emulator: { name: "Emulator (RPCS3)", titel: "Ordner wählen, in dem rpcs3.exe liegt" },
+  spielstaende: { name: "Spielstände", titel: "Ordner mit den Spielständen wählen (savedata)" },
+  figuren: { name: "Figuren", titel: "Ordner mit den Figuren wählen (.sky)" },
+};
+
+/// Eine Zeile je Quelle: was gefunden wurde, wo, und ein Knopf zum Ändern.
+function quelle(eine: WerkstattQuelle): HTMLElement {
+  const { name, titel } = QUELLEN[eine.art];
+  const zeile = row(name, eine.gut ? eine.sagt : "");
+  if (!eine.gut) zeile.say(eine.sagt, zeile.right);
+  if (eine.pfad) {
+    const pfad = document.createElement("div");
+    pfad.className = "wk-pfad";
+    pfad.textContent = eine.pfad;
+    zeile.row.firstElementChild!.append(pfad);
+  }
+  const waehlen = async (directory: boolean) => {
+    const gewaehlt = await open({
+      multiple: false,
+      directory,
+      title: directory ? titel : "Disc-Abbild von SWAP Force wählen",
+      defaultPath: eine.pfad ?? undefined,
+      filters: directory ? undefined : [{ name: "Disc-Abbild", extensions: ["iso"] }],
+    });
+    if (typeof gewaehlt === "string") await merken(gewaehlt);
+  };
+  const merken = (pfad: string | null) =>
+    werkstattQuelle(eine.art, pfad).then(neu, (err) => zeile.say(typeof err === "string" ? err : "Das hat nicht geklappt.", zeile.right));
+  const knoepfe =
+    eine.art === "spiel"
+      ? [button("ISO wählen", () => waehlen(false)), button("Ordner wählen", () => waehlen(true))]
+      : [button(eine.pfad ? "Ändern" : "Wählen", () => waehlen(true))];
+  if (eine.gewaehlt) knoepfe.unshift(button("Automatisch", () => merken(null)));
+  for (const knopf of knoepfe) knopf.disabled = laeuft;
+  zeile.right.append(...knoepfe);
+  return zeile.row;
+}
+
+/// Vor dem Einrichten: was gefunden wurde, und der eine Knopf.
+function ersterStart(stand: WerkstattStand): HTMLElement[] {
+  if (!stand.omoio_da) {
+    const fehlt = row(
+      "Omoio fehlt",
+      "Die Werkstatt baut auf dem normalen Omoio auf. Installiere es, füge dort SWAP Force für die PS3 hinzu und starte das Spiel einmal. Danach geht es hier weiter."
+    );
+    fehlt.right.append(
+      button("Omoio herunterladen", () => openUrl("https://omoio.app")),
+      button("Noch einmal suchen", () => neu())
+    );
+    return [section("Erster Start", fehlt.row)];
+  }
+  const bereit = stand.quellen.every((eine) => eine.gut);
+  const los = row(
+    "Einrichten",
+    bereit
+      ? "Kopiert alles in die Werkstatt und packt SWAP Force aus. Braucht etwa 15 GB und ein paar Minuten. Deine Originale werden dabei nur gelesen."
+      : "Oben fehlt noch etwas."
+  );
+  const knopf = button(laeuft ? "Läuft …" : "Jetzt einrichten", () =>
+    tun("Es geht los …", async () => {
+      await werkstattEinrichten();
+      return "Fertig! Du findest SWAP Force jetzt in der Bibliothek.";
+    })
+  );
+  knopf.disabled = laeuft || !bereit;
+  if (!bereit) los.right.append(button("Noch einmal suchen", () => neu()));
+  los.right.append(knopf);
+  return [section("Das hat die Werkstatt gefunden", ...stand.quellen.map(quelle)), section("Erster Start", los.row)];
+}
+
 export async function renderWerkstatt(): Promise<View> {
   const stand = await werkstattStand();
   const content = document.createElement("div");
@@ -187,21 +263,7 @@ export async function renderWerkstatt(): Promise<View> {
   zeile = (text) => (melden.textContent = text);
 
   if (!stand.eingerichtet) {
-    const los = row(
-      "Einrichten",
-      stand.omoio_da
-        ? "Kopiert Emulator, Einstellungen, Figuren und Spielstände aus deinem Omoio und packt SWAP Force aus. Braucht etwa 15 GB und ein paar Minuten. Dein Omoio wird dabei nur gelesen."
-        : "Auf diesem Computer wurde kein Omoio gefunden."
-    );
-    const knopf = button(laeuft ? "Läuft …" : "Jetzt einrichten", () =>
-      tun("Es geht los …", async () => {
-        await werkstattEinrichten();
-        return "Fertig! Du findest SWAP Force jetzt in der Bibliothek.";
-      })
-    );
-    knopf.disabled = laeuft || !stand.omoio_da;
-    los.right.append(knopf);
-    content.append(melden, section("Erster Start", los.row));
+    content.append(melden, ...ersterStart(stand));
     return { title: "Werkstatt", subtitle: "Deine Spielwiese neben dem richtigen Omoio", content };
   }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Baut Omoio-Werkstatt.exe unter Linux (Ubuntu/Debian) und legt das fertige
-# Paket nach werkstatt/paket. Aufruf:
+# Paket nach werkstatt/paket und das Setup für Freunde nach
+# werkstatt/paket-setup. Aufruf:
 #   werkstatt/bauen.sh          bauen
 #   werkstatt/bauen.sh testen   zusätzlich den Gesamttest unter Wine
 # Braucht: Rust (rustup), Node 20+, CMake und root oder sudo für apt.
@@ -15,9 +16,15 @@ fehlt=()
 command -v x86_64-w64-mingw32-gcc-posix >/dev/null || fehlt+=(mingw-w64)
 command -v nasm >/dev/null || fehlt+=(nasm)
 command -v cmake >/dev/null || fehlt+=(cmake)
+command -v makensis >/dev/null || fehlt+=(nsis)
 if [ "${1:-}" = testen ]; then
   command -v wine >/dev/null || fehlt+=(wine64 wine)
   command -v genisoimage >/dev/null || fehlt+=(genisoimage)
+  # Das Setup ist ein 32-Bit-Programm, wie jedes von NSIS.
+  if ! dpkg -s wine32:i386 >/dev/null 2>&1; then
+    $([ "$(id -u)" = 0 ] || echo sudo) dpkg --add-architecture i386
+    fehlt+=(wine32:i386)
+  fi
 fi
 if [ ${#fehlt[@]} -gt 0 ]; then
   SUDO=$([ "$(id -u)" = 0 ] || echo sudo)
@@ -85,4 +92,12 @@ cp -r "$WURZEL/werkstatt/mods/." "$P/Eigene Mods/"
 cp -r "$WURZEL/werkstatt/werkzeuge" "$P/Werkzeuge"
 cp -r "$WURZEL/werkstatt/doku" "$P/Doku"
 du -sh "$P"
-echo "Fertig: $P"
+
+sagen "Setup"
+S="$WURZEL/werkstatt/paket-setup"
+rm -rf "$S"
+mkdir -p "$S"
+(cd "$WURZEL/werkstatt/setup" && makensis -V2 -INPUTCHARSET UTF8 "-DPAKET=$P" "-DFASSUNG=$(cat FASSUNG)" \
+  "-DSYMBOL=$WURZEL/src-tauri/icons/icon.ico" "-DAUS=$S/Omoio-Werkstatt-Setup.exe" setup.nsi)
+if [ "${1:-}" = testen ]; then "$WURZEL/werkstatt/setup/testen.sh" "$S/Omoio-Werkstatt-Setup.exe"; fi
+echo "Fertig: $P und $S"

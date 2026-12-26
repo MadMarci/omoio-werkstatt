@@ -2470,6 +2470,15 @@ export interface WerkstattMod {
   fehler: string | null;
 }
 
+/// Woher das Einrichten etwas nimmt (`werkstatt_quellen.rs`).
+export interface WerkstattQuelle {
+  art: "spiel" | "emulator" | "spielstaende" | "figuren";
+  pfad: string | null;
+  gut: boolean;
+  gewaehlt: boolean;
+  sagt: string;
+}
+
 export interface WerkstattStand {
   eingerichtet: boolean;
   omoio_da: boolean;
@@ -2477,6 +2486,8 @@ export interface WerkstattStand {
   zurueck: number | null;
   offen: number;
   ordner: string;
+  /// Leer, sobald eingerichtet ist.
+  quellen: WerkstattQuelle[];
   knoepfe: Knoepfe;
   mods: WerkstattMod[];
 }
@@ -2487,6 +2498,11 @@ export function werkstattStand(): Promise<WerkstattStand> {
 
 export function werkstattEinrichten(): Promise<WerkstattStand> {
   return invoke("werkstatt_einrichten");
+}
+
+/// Ohne `pfad` gilt wieder das Übliche.
+export function werkstattQuelle(art: WerkstattQuelle["art"], pfad: string | null): Promise<WerkstattStand> {
+  return invoke("werkstatt_quelle", { art, pfad });
 }
 
 export function werkstattAbgleichen(zeit: string): Promise<WerkstattStand> {

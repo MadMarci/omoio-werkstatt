@@ -31,6 +31,6 @@ was geändert wird.
 ## Bauen
 
 ```
-werkstatt/bauen.sh          # fertiges Paket liegt danach in werkstatt/paket
+werkstatt/bauen.sh          # Paket in werkstatt/paket, Setup in werkstatt/paket-setup
 werkstatt/bauen.sh testen   # dazu der Gesamttest unter Wine
 ```
