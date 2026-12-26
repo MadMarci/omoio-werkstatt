@@ -24,6 +24,18 @@ Zuletzt nachgeführt: 26.12.2026
    zuletzt die Fläche vergrößern
 4. **Skripte schreiben:** Rückweg von C# nach `.vvl`
 
+## Skills
+Ist ein Ablauf im Spiel bestätigt, wird er als Skill festgehalten, damit jede neue
+Sitzung ihn ohne Erklärung kann. Ablage im Repo: `.claude/skills/<name>/SKILL.md`,
+dazu als Vorschlag für das Konto des Nutzers. Vorher keinen Skill anlegen.
+
+| Skill | Bereit, wenn |
+|---|---|
+| `skylander-anlegen` | eine eigene Figur im Spiel steht (Schema: Name, Element, Vorlage, Farben, Werte, Modell) |
+| `mod-bauen` | „Super Chop Chop“ bestätigt ist, dann sind Textur und Werte belegt |
+| `arena-umbauen` | die erste umgebaute Arena spielbar ist |
+| `werkstatt-veroeffentlichen` | eine neue Fassung ohne Hilfe gebaut und abgelegt wurde |
+
 ## Offene Fragen
 - Wo SWAP Force Element und Nummer einer Figur festlegt
 - Wie `.igz`-Modelle (Netz, Skelett, Gewichte) aufgebaut sind

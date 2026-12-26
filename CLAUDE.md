@@ -19,6 +19,7 @@ Spielständen. Gebastelt wird in der Omoio Werkstatt.
   Spiel klappt, wenn er es bestätigt hat.
 - NefariousTechSupport/igRewrite8 ist eine gute Quelle zum Format, lehnt aber
   Beiträge von KI ab: dort nichts einreichen.
+- Bestätigte Abläufe als Skill unter `.claude/skills` festhalten, Plan in `STAND.md`.
 - Nach jedem Abschnitt `werkstatt/doku/STAND.md` nachführen.
 
 ## Code
