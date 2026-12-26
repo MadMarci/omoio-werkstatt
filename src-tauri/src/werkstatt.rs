@@ -807,6 +807,50 @@ mod tests {
         fs::remove_dir_all(&t).unwrap();
     }
 
+    /// Wer noch nie gespielt hat, hat weder Spielstände noch Figuren noch
+    /// Favoriten. Die Werkstatt fängt dann leer an und schreibt später nur Neues.
+    #[test]
+    fn werkstatt_ganz_ohne_spielstaende() {
+        let Some(iso) = std::env::var_os("WERKSTATT_ISO") else { return };
+        let t = std::env::temp_dir().join(format!("werkstatt-leer-{}", std::process::id()));
+        let ihr_lokal = t.join("L/Omoio");
+        let o = Orte::aus(&ihr_lokal, t.join("R/Omoio"), t.join("W/Programm/Daten"), t.join("W"));
+        let schreibe = |p: PathBuf, b: &[u8]| {
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, b).unwrap();
+        };
+        schreibe(ihr_lokal.join("rpcs3/rpcs3.exe"), b"exe");
+        schreibe(ihr_lokal.join("rpcs3/dev_flash/vsh/etc/version.txt"), b"release:04.9300:");
+        schreibe(o.ihr_daten.join("settings.json"), b"{}");
+        let bild = t.join("SF.iso");
+        fs::copy(iso, &bild).unwrap();
+        let g = Game { console: Console::Ps3, title_id: SPIEL.into(), title: "Skylanders SWAP Force".into(), version: None, update_version: None, path: bild, size_bytes: 1 };
+        Library::edit(&o.ihr_daten.join("library.json"), |l| {
+            l.upsert(g.clone());
+            Ok(())
+        })
+        .unwrap();
+        let vorher = (abdruck(&ihr_lokal), abdruck(&o.ihr_daten));
+
+        assert!(serde_json::to_value(stand(&o)).unwrap()["quellen"].as_array().unwrap().iter().all(|q| q["gut"] == true), "nichts davon hält auf");
+        einrichten(&|_| {}, &o).unwrap();
+        assert!(o.eingerichtet());
+        assert_eq!(stand(&o).offen, 0);
+        abgleichen(&|_| {}, &o, "z").unwrap();
+        assert!(zurueckschreiben(&|_| {}, &o, "z", Beide::Fragen).unwrap().geschrieben.is_empty());
+        assert_eq!((abdruck(&ihr_lokal), abdruck(&o.ihr_daten)), vorher);
+
+        // Der erste eigene Spielstand und die erste Figur.
+        let save = "home/00000001/savedata/BLES01860_SWAPFORCE_0/SYS-DATA";
+        schreibe(o.lokal.join("rpcs3/dev_hdd0").join(save), b"neu");
+        schreibe(o.daten.join("figures/Neu.sky"), b"neu");
+        assert_eq!(stand(&o).offen, 2);
+        assert_eq!(zurueckschreiben(&|_| {}, &o, "z", Beide::Fragen).unwrap().geschrieben.len(), 2);
+        assert_eq!(fs::read(ihr_lokal.join("rpcs3/dev_hdd0").join(save)).unwrap(), b"neu");
+        assert_eq!(fs::read(o.ihr_daten.join("figures/Neu.sky")).unwrap(), b"neu");
+        fs::remove_dir_all(&t).unwrap();
+    }
+
     /// An Kopien der echten Archive. `WERKSTATT_KNOEPFE` nennt den Ordner mit
     /// `essentialui.pak` und `permanent_ps3.pak`, `WERKSTATT_KNOEPFE_SOLL` den
     /// mit den Dateien, die `bauen.py` als Vorschau schreibt.
