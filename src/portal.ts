@@ -8,6 +8,8 @@ import {
   closePortalMenu,
   deleteFigure,
   favouriteFigure,
+  favouritePair,
+  favouritePairs,
   figureCharacters,
   figureCopies,
   figurePictures,
@@ -58,7 +60,7 @@ import { ask, asking as questionUp, attachAsk, closeAsk, pressAsk } from "./menu
 import { chooseCopy } from "./menu/earlier";
 import { ELEMENT_MARKS, ELEMENT_NAMES, ELEMENTS, withKaos } from "./menu/elements";
 import { KIND_MARKS } from "./menu/kinds";
-import { bumper, drive, hintRow, HOLD, keyHeld, MOVES, named, openedBy, opener, readButtons, skipHeld, type Hint, type Move } from "./menu/input";
+import { bumper, drive, FAVOURITE, hintRow, HOLD, keyHeld, MOVES, named, openedBy, opener, readButtons, skipHeld, type Hint, type Move } from "./menu/input";
 import { notice, NOTICE_SHAPES, notify, problem, type Notice } from "./menu/notices";
 import { getPicturesLine } from "./menu/pictures";
 import { attachRename, pressRename, renaming, startRename, stopRename } from "./menu/rename";
@@ -69,7 +71,7 @@ import * as modes from "./modes/modes";
 
 /// The Skylanders menu, drawn by Omoio over the running game and used with
 /// the pad alone. The shoulder buttons go through the tabs, in the order the
-/// game wants them: Saved, traps and the villains they hold, then one tab to
+/// game wants them: Saved, the favourites among them, traps and the villains they hold, then one tab to
 /// each element, then swappers, items such as the treasure chest and the
 /// swords, and adventure packs. SuperChargers puts its garage of vehicles
 /// next to Saved instead, and the older pieces last. Imaginators puts its
@@ -144,6 +146,7 @@ const MARKS: Record<string, string> = {
   sensei: lines("graduation-cap"),
   swapper: lines("shuffle"),
   special: lines("tag"),
+  favourites: lines("star"),
   search: lines("search"),
 };
 
@@ -300,7 +303,7 @@ interface Entry {
   /// A Swap Force swapper: both halves of one character.
   swap?: { top: Offer; bottom: Offer };
   /// A swapper of two Skylanders' halves put together before, in the Saved
-  /// tab: both go on at once.
+  /// tab, or a starred one, in Favourites: both go on at once.
   pair?: true;
   /// A blank Creation Crystal: always made new, never a saved one, since a
   /// crystal holds one Imaginator for good.
@@ -323,8 +326,10 @@ interface Tab {
   crystals?: true;
   /// Imaginators' Senseis, a column to each battle class.
   senseis?: true;
-  /// The user's saved figures.
+  /// The user's saved figures, all of them or the favourites.
   mine?: true;
+  /// The favourites, which say how to star one while there are none.
+  favourites?: true;
   /// The game modes: the run that is on, or the modes to start one with.
   modes?: true;
 }
@@ -353,6 +358,8 @@ let mine: Figure[] = [];
 let mates: string[][] = [];
 /// The swappers the user has put together of two, the last one first.
 let pairs: SwapperPair[] = [];
+/// The swappers the user has starred, the one starred last first.
+let starred: SwapperPair[] = [];
 /// The Skylanders to offer to bring back, the best first: each by its file
 /// or a swapper's two, with the files that were on beside it.
 let lately: LastFigure[] = [];
@@ -647,10 +654,35 @@ function rank(entry: Entry): number {
   return kind ? CLASSES[kind].order : 1;
 }
 
+function swapKey({ top, bottom }: { top: Offer; bottom: Offer }): string {
+  return `pair-${[top, bottom].map((half) => `${half.id}-${half.variant}`).join("-")}`;
+}
+
+/// Whether a swapper is of two Skylanders' halves, and not one's own two.
+function mixes({ top, bottom }: { top: Offer; bottom: Offer }): boolean {
+  return baseName(top.name) !== baseName(bottom.name);
+}
+
+/// The kept pairs a swapper goes by: one, or two where two emulators number
+/// its plain halves each their own way.
+function keptAs(swap: { top: Offer; bottom: Offer }, among: SwapperPair[]): SwapperPair[] {
+  return among.filter((pair) => {
+    const { top, bottom } = halvesOf(pair);
+    return top && bottom && swapKey({ top, bottom }) === swapKey(swap);
+  });
+}
+
+/// Whether a tile has the star: its saved figure's, or a swapper's own. A
+/// half starred by itself is a favourite on its own tile only.
+function isFavourite(entry: Entry): boolean {
+  if (entry.swap) return keptAs(entry.swap, starred).length > 0;
+  return Boolean(entry.figure?.favourite);
+}
+
 /// What a tile stands for, to find it again once the lists are made anew.
 function keyOf(entry: Entry | undefined): string | null {
   if (entry?.fresh && entry.offer) return `new-${entry.offer.id}-${entry.offer.variant}`;
-  if (entry?.pair && entry.swap) return `pair-${[entry.swap.top, entry.swap.bottom].map((half) => `${half.id}-${half.variant}`).join("-")}`;
+  if (entry?.pair && entry.swap) return swapKey(entry.swap);
   if (entry?.offer) return `${entry.offer.id}-${entry.offer.variant}`;
   return entry?.figure ? `file-${entry.figure.path}` : null;
 }
@@ -707,19 +739,26 @@ function buildTabs() {
   const own = (figures: Figure[]): Entry[] => figures.map((figure) => ({ name: figure.name, element: figure.element, kind: figure.kind, figure }));
   // One is there where this game offers both halves, and once, though two
   // emulators number its plain halves each their own way.
-  const mixed = pairs
-    .flatMap((pair): Entry[] => {
-      const { top, bottom } = halvesOf(pair);
-      return top && bottom ? [{ name: mixedName(top, bottom), element: top.element, kind: top.kind, swap: { top, bottom }, pair: true }] : [];
-    })
-    .filter((each, index, all) => all.findIndex((other) => keyOf(other) === keyOf(each)) === index);
-  // The favourites first, and only here: the first of a character in `mine`
+  const swappersOf = (kept: SwapperPair[]) =>
+    kept
+      .flatMap((pair): Entry[] => {
+        const { top, bottom } = halvesOf(pair);
+        if (!top || !bottom) return [];
+        const swap = { top, bottom };
+        return [{ name: mixes(swap) ? mixedName(top, bottom) : baseName(top.name), element: top.element, kind: top.kind, swap, pair: true }];
+      })
+      .filter((each, index, all) => all.findIndex((other) => keyOf(other) === keyOf(each)) === index);
+  const favourites = [...own(mine.filter((figure) => figure.favourite)), ...swappersOf(starred)];
+  // A Skylander's own two halves are in Saved one by one already.
+  const mixed = swappersOf([...starred, ...pairs]).filter((each) => mixes(each.swap!));
+  // The favourites first, and not in `mine`: the first of a character there
   // is the one its tile puts on, the one used last.
   const saved: Tab = {
     label: "Saved",
     mine: true,
     entries: [...own(mine.filter((figure) => figure.favourite)), ...mixed, ...own(mine.filter((figure) => !figure.favourite))],
   };
+  const favouriteTab: Tab = { label: "Favourites", mark: "favourites", mine: true, favourites: true, entries: favourites };
   const traps = offers.filter((offer) => offer.kind === "trap").map(entry).sort(byName);
   const trapTab: Tab = { label: "Traps", mark: "trap", entries: traps };
   const villainTab: Tab | null =
@@ -817,7 +856,7 @@ function buildTabs() {
     swapforce: [swapperTab, ...usual.filter((each) => each !== swapperTab)],
   };
   const order: (Tab | null)[] = (game && orders[game]) || usual;
-  tabs = [saved, ...order.filter((each): each is Tab => Boolean(each && (each.tray || each.entries.length > 0)))];
+  tabs = [saved, favouriteTab, ...order.filter((each): each is Tab => Boolean(each && (each.tray || each.entries.length > 0)))];
   // Last, out of the way of everyone who doesn't use them, and first while
   // a run is on.
   const modesTab: Tab = { label: "Game modes", mark: "modes", entries: [], modes: true };
@@ -1109,7 +1148,7 @@ function picture(entry: Entry, badge: keyof typeof BADGES | null): HTMLElement {
   if (partner != null && (entry.offer?.kind ?? entry.figure?.kind) === "vehicle") {
     spot.appendChild(cornerFace(partner, "portal-art-face"));
   }
-  if (goesOn(entry).some((figure) => figure.favourite)) spot.appendChild(starMark());
+  if (isFavourite(entry)) spot.appendChild(starMark());
   return spot;
 }
 
@@ -1174,7 +1213,7 @@ function drivesLine(entry: Entry): HTMLElement | null {
 /// Whose halves a mixed swapper has, or while a top is picked, what it makes
 /// with this bottom.
 function mixLine({ swap, pair }: Entry): HTMLElement | null {
-  if (!swap) return null;
+  if (!swap || (pair && !mixes(swap))) return null;
   if (pair) return node("span", "portal-drives", `${baseName(swap.top.name)}, ${baseName(swap.bottom.name)}`);
   if (!pickedTop || pickedTop.top.id === swap.top.id) return null;
   return node("span", "portal-drives", `Makes ${mixedName(pickedTop.top, swap.bottom)}`);
@@ -1424,6 +1463,10 @@ function renderBody(): HTMLElement {
   if (tabs[tab]?.modes) return modes.body();
   const body = node("div", "portal-body");
   const current = tabs[tab];
+  if (current?.favourites && current.entries.length === 0) {
+    body.appendChild(noFavourites());
+    return body;
+  }
   if (!current || current.entries.length === 0) {
     body.appendChild(
       node(
@@ -1459,6 +1502,13 @@ function renderBody(): HTMLElement {
   });
   body.appendChild(grid);
   return body;
+}
+
+/// How a favourite is set, in the Favourites tab while there are none.
+function noFavourites(): HTMLElement {
+  const words = node("div", "portal-quiet", "No favourites yet. Go to a figure you have saved, in Saved or any other tab, and press ");
+  words.append(node("kbd", "", named(FAVOURITE)), ". Swappers can be favourites too.");
+  return words;
 }
 
 /// A click on a tile does what the bottom face button does, and a right
@@ -2321,13 +2371,16 @@ function renderFoot(): HTMLElement {
     if (villain?.trap && trapOn(villain)) hints.push(["West", `Take ${trapName(villain)} off`]);
     else if (villain?.trap) hints.push(["South", `Put ${trapName(villain)} on`]);
   } else {
-    hints.push(["South", southWords(entry)]);
+    if (entry || !tabs[tab]?.favourites) hints.push(["South", southWords(entry)]);
     if (entry && isOn(entry)) hints.push(["West", "Take off"]);
     const pair = pairOf(entry);
     if (deletable(entry)) hints.push([HOLD, "Hold to delete"]);
     else if (entry && pair && !pairOn(entry)) hints.push(["North", pairWords(entry, pair.other)]);
   }
-  if (moreEntry()) hints.push(["Start", "More", () => press("Start")]);
+  const star = moreEntry();
+  // While a name is typed in the search, F is a letter of it.
+  if (star && !typing && canStar(star)) hints.push([FAVOURITE, isFavourite(star) ? "Unfavourite" : "Favourite", () => press(FAVOURITE)]);
+  if (star) hints.push(["Start", "More", () => press("Start")]);
   const closing = !gettingPacks && !pickedTop && !searching;
   hints.push(["East", gettingPacks ? "Stop" : pickedTop ? "Back" : searching ? "Close search" : "Close"]);
   foot.append(hintRow(hints, closing));
@@ -3169,8 +3222,9 @@ function firstTab(): number {
   const firstElement = tabs.findIndex((each) => each.element);
   // The special editions come before the elements, and aren't where anyone
   // starts either.
-  const elementFirst = game === "superchargers" || game === "imaginators" || game === "swapforce" || tabs[1]?.mark === "special";
-  return elementFirst && firstElement > 0 ? firstElement : 1;
+  const next = Math.max(0, tabs.findIndex((each) => !each.mine));
+  const elementFirst = game === "superchargers" || game === "imaginators" || game === "swapforce" || tabs[next]?.mark === "special";
+  return elementFirst && firstElement > 0 ? firstElement : next;
 }
 
 /// Reads what is on the portal, after any change under way. Usually quick,
@@ -3200,14 +3254,16 @@ async function refresh() {
 /// Lists the saved figures and the villains, marking those caught since
 /// `before`.
 async function takeLists(before: Set<number> | null) {
-  const [files, found, mixed, last] = await Promise.all([
+  const [files, found, mixed, stars, last] = await Promise.all([
     ownFigures(),
     listVillains().catch(() => [] as Villain[]),
     swapperPairs().catch(() => pairs),
+    favouritePairs().catch(() => starred),
     lastFigure().catch(() => lately),
   ]);
   mine = files;
   pairs = mixed;
+  starred = stars;
   lately = last;
   villainList = found;
   const caught = new Set(found.filter((villain) => villain.caught).map((villain) => villain.id));
@@ -3261,7 +3317,7 @@ function press(input: string) {
   else if (input === "West") void act(takeOff);
   else if (input === "Start") void act(more);
   else if (input === "LT") void act(bringBack);
-  else if (input === "Favourite") void act(turnFavourite);
+  else if (input === FAVOURITE) void act(turnFavourite);
   else if (input === "North") {
     if (deletable(tabs[tab]?.entries[at])) startHold("pad");
     else void act(pairUp);
@@ -3371,9 +3427,13 @@ async function whichOf(entry: Entry, files: Figure[]): Promise<Figure | null> {
 
 /// What a tile's list offers, in order. Only what can be done now is in it.
 function thingsToDo(entry: Entry): [string, () => unknown][] {
-  if (entry.pair) return [["Forget this pair", () => forget(entry)]];
-  const files = filesOf(entry);
   const things: [string, () => unknown][] = [];
+  if (entry.swap && canStar(entry)) {
+    const on = !isFavourite(entry);
+    things.push([on ? "Add to favourites" : "Take out of favourites", () => favouriteSwapper(entry, on)]);
+  }
+  if (entry.pair && mixes(entry.swap!)) return [...things, ["Forget this pair", () => forget(entry)]];
+  const files = filesOf(entry);
   const add = (words: string, some: Figure[], what: (figure: Figure) => unknown) => {
     if (some.length === 0) return;
     things.push([
@@ -3384,8 +3444,10 @@ function thingsToDo(entry: Entry): [string, () => unknown][] {
       },
     ]);
   };
-  add("Add to favourites", files.filter((file) => !file.favourite), (file) => favourite(file, true));
-  add("Take out of favourites", files.filter((file) => file.favourite), (file) => favourite(file, false));
+  if (!entry.swap) {
+    add("Add to favourites", files.filter((file) => !file.favourite), (file) => favourite(file, true));
+    add("Take out of favourites", files.filter((file) => file.favourite), (file) => favourite(file, false));
+  }
   const offer = entry.offer ?? (entry.figure && offerOf(entry.figure));
   const twice = offer?.kind === "character" || offer?.kind === "trap";
   if (offer && twice && files.length > 0 && !modes.running()) {
@@ -3470,24 +3532,50 @@ async function favourite(figure: Figure, on: boolean) {
   try {
     await favouriteFigure(figure.path, on);
     await readSaved();
-    notify({
-      kind: "done",
-      title: on ? `${figure.name} is first in Saved now` : `${figure.name} is in its usual place again`,
-      picture: [pictureOf(figure.id, figure.variant)],
-    });
+    tellFavourite(figure.name, on, [pictureOf(figure.id, figure.variant)]);
   } catch (err) {
     notify(problem(err, "Couldn't save that. Try again."));
   }
 }
 
-/// F stars the selected tile's figure, or takes the star away.
+function tellFavourite(name: string, on: boolean, picture: (string | null)[]) {
+  notify({ kind: "done", title: on ? `${name} is a favourite now` : `${name} isn't a favourite any more`, picture });
+}
+
+/// Whether a tile's star can be set or taken away. A swapper is starred as
+/// a whole, by what it is, once both its halves are saved.
+function canStar(entry: Entry): boolean {
+  if (entry.swap) return isFavourite(entry) || goesOn(entry).length === 2;
+  return Boolean(entry.figure);
+}
+
+async function favouriteSwapper({ name, swap }: Entry, on: boolean) {
+  const { top, bottom } = swap!;
+  try {
+    const numbers: SwapperPair = { top: [top.id, top.variant], bottom: [bottom.id, bottom.variant] };
+    for (const pair of on ? [numbers] : keptAs(swap!, starred)) await favouritePair(pair, on);
+    starred = await favouritePairs();
+    buildTabs();
+    render();
+    tellFavourite(name, on, [bottom, top].map((half) => pictureOf(half.id, half.variant)));
+  } catch (err) {
+    notify(problem(err, "Couldn't save that. Try again."));
+  }
+}
+
+/// F, or Back on a pad, stars the selected tile's figure or swapper, or takes
+/// the star away.
 async function turnFavourite() {
   settle();
   const entry = moreEntry();
-  if (!entry || entry.pair) return;
+  if (!entry) return;
+  if (entry.swap) {
+    if (canStar(entry)) return favouriteSwapper(entry, !isFavourite(entry));
+    return notify({ kind: "info", title: `${entry.name} isn't saved yet`, detail: "Put both halves on the portal once, and it can be a favourite." });
+  }
   const figure = entry.figure ?? (await whichOf(entry, filesOf(entry)));
   if (figure) return favourite(figure, !figure.favourite);
-  if (!entry.swap) notify({ kind: "info", title: `${entry.name} isn't saved yet`, detail: "Put it on the portal once, and it can be a favourite." });
+  notify({ kind: "info", title: `${entry.name} isn't saved yet`, detail: "Put it on the portal once, and it can be a favourite." });
 }
 
 /// Says a saved figure has to come off the portal first, when it is on:
@@ -3517,11 +3605,8 @@ function rename(figure: Figure) {
 
 async function forget({ swap }: Entry) {
   try {
-    for (const pair of pairs) {
-      const { top, bottom } = halvesOf(pair);
-      if (top === swap!.top && bottom === swap!.bottom) await forgetPair(pair);
-    }
-    pairs = await swapperPairs();
+    for (const pair of [...keptAs(swap!, pairs), ...keptAs(swap!, starred)]) await forgetPair(pair);
+    [pairs, starred] = await Promise.all([swapperPairs(), favouritePairs()]);
     buildTabs();
     render();
     notify({ kind: "done", title: "That pair is gone from Saved", detail: "The figures stay." });

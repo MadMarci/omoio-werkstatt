@@ -19,6 +19,8 @@ commands.allow = [
     "delete_figure",
     "delete_toy_figure",
     "favourite_figure",
+    "favourite_pair",
+    "favourite_pairs",
     "figure_characters",
     "figure_copies",
     "figure_pictures",

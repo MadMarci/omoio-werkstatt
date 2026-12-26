@@ -1438,6 +1438,16 @@ export function forgetPair(pair: SwapperPair): Promise<void> {
   return invoke("forget_pair", { pair });
 }
 
+/// The starred swappers, the one starred last first.
+export function favouritePairs(): Promise<SwapperPair[]> {
+  return invoke("favourite_pairs");
+}
+
+/// Stars a swapper of two halves, or takes the star away.
+export function favouritePair(pair: SwapperPair, on: boolean): Promise<void> {
+  return invoke("favourite_pair", { pair, on });
+}
+
 /// The figures on the running game's portal, by slot, empty where none is.
 export function portalFigures(): Promise<string[]> {
   return invoke("portal_figures");

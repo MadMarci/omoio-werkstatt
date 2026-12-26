@@ -199,6 +199,8 @@ commands.allow = [
     "swapper_pairs",
     "note_pair",
     "forget_pair",
+    "favourite_pairs",
+    "favourite_pair",
     "last_figure",
     "set_copy_saves_after_play",
     "set_show_fps",

@@ -136,6 +136,18 @@ pub fn forget_pair(app: AppHandle, pair: Pair) -> Result<(), String> {
     change_notes(&app, |notes| notes.forget_pair(pair))
 }
 
+/// The swappers the player has starred, the one starred last first.
+#[tauri::command]
+pub fn favourite_pairs(app: AppHandle) -> Vec<Pair> {
+    notes(&app).favourite_pairs().to_vec()
+}
+
+/// Stars a swapper of two halves, or takes the star away.
+#[tauri::command]
+pub fn favourite_pair(app: AppHandle, pair: Pair, on: bool) -> Result<(), String> {
+    change_notes(&app, |notes| notes.favourite_pair(pair, on))
+}
+
 // ---- a figure's file renamed or gone ----
 
 /// Moves what is kept under the file name `from` to `to`. Which character it

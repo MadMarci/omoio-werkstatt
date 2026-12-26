@@ -24,12 +24,15 @@ pub struct Pair {
 }
 
 impl Pair {
+    /// Whether these are a top and a bottom, the right way round.
+    fn whole(&self) -> bool {
+        figures::half(self.top[0]) == Some(Half::Top) && figures::half(self.bottom[0]) == Some(Half::Bottom)
+    }
+
     /// Whether these are a top and a bottom of two different Skylanders. A
     /// Skylander's own two halves are no mix.
     fn mixed(&self) -> bool {
-        figures::half(self.top[0]) == Some(Half::Top)
-            && figures::half(self.bottom[0]) == Some(Half::Bottom)
-            && self.top[0] != self.bottom[0] + 1000
+        self.whole() && self.top[0] != self.bottom[0] + 1000
     }
 }
 
@@ -44,6 +47,10 @@ fn same(a: &str, b: &str) -> bool {
 pub struct Notes {
     favourites: Vec<String>,
     pairs: Vec<Pair>,
+    /// The swappers the player has starred, mixed or a Skylander's own two
+    /// halves. Apart from `pairs`, which keeps only the newest.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    favourite_pairs: Vec<Pair>,
 }
 
 /// Each of these says whether it changed anything, for `change_list`.
@@ -88,10 +95,28 @@ impl Notes {
         true
     }
 
+    /// A pair forgotten is no favourite either.
     pub fn forget_pair(&mut self, pair: Pair) -> bool {
         let before = self.pairs.len();
         self.pairs.retain(|known| *known != pair);
-        self.pairs.len() != before
+        self.favourite_pair(pair, false) || self.pairs.len() != before
+    }
+
+    /// The starred swappers, the one starred last first.
+    pub fn favourite_pairs(&self) -> &[Pair] {
+        &self.favourite_pairs
+    }
+
+    pub fn favourite_pair(&mut self, pair: Pair, on: bool) -> bool {
+        if on == self.favourite_pairs.contains(&pair) || (on && !pair.whole()) {
+            return false;
+        }
+        if on {
+            self.favourite_pairs.insert(0, pair);
+        } else {
+            self.favourite_pairs.retain(|known| *known != pair);
+        }
+        true
     }
 }
 
@@ -283,6 +308,27 @@ mod tests {
         let mut notes = Notes::default();
         notes.note_pair(Pair { top: BLAST, bottom: BUCKLER });
         assert_eq!(serde_json::to_string(&notes).unwrap(), r#"{"favourites":[],"pairs":[{"top":[2004,8192],"bottom":[1015,8192]}]}"#);
+    }
+
+    #[test]
+    fn a_favourite_swapper_outlasts_the_newest_ten() {
+        let mut notes = Notes::default();
+        let mix = pair(2004, 1015);
+        assert!(notes.note_pair(mix) && notes.favourite_pair(mix, true));
+        assert!(!notes.favourite_pair(mix, true), "it is one already");
+        assert!(notes.favourite_pair(pair(2004, 1004), true), "Blast Zone himself can be one");
+        assert!(!notes.favourite_pair(pair(16, 1004), true), "Spyro is no half");
+        assert!(!notes.favourite_pair(pair(1015, 2004), true), "the wrong way round");
+        for bottom in 1000..1000 + PAIRS as u16 {
+            notes.note_pair(pair(2015, bottom));
+        }
+        assert!(!notes.pairs().contains(&mix));
+        let text = serde_json::to_string(&notes).unwrap();
+        let mut notes: Notes = serde_json::from_str(&text).unwrap();
+        assert_eq!(notes.favourite_pairs(), [pair(2004, 1004), mix], "kept over a restart");
+        assert!(notes.forget_pair(mix));
+        assert_eq!(notes.favourite_pairs(), [pair(2004, 1004)]);
+        assert!(notes.favourite_pair(pair(2004, 1004), false) && notes.favourite_pairs().is_empty());
     }
 
     #[test]

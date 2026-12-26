@@ -596,6 +596,15 @@ body {
   color: var(--mute);
 }
 
+.portal-quiet kbd {
+  padding: 2px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 5px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
 /* ---- the villains, as a collector's tray ---- */
 
 .portal-tab-mark {
@@ -611,6 +620,15 @@ body {
 
 .portal-tab-mark.villain {
   color: var(--ink);
+}
+
+/* Gold and filled, as the star on a favourite's tile. */
+.portal-tab-mark.favourites {
+  color: var(--warn);
+}
+
+.portal-tab-mark.favourites g {
+  fill: currentColor;
 }
 
 /* A trap on the portal says which villain it brings. */

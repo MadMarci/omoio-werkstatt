@@ -384,6 +384,8 @@ pub fn run() {
             figure_notes::swapper_pairs,
             figure_notes::note_pair,
             figure_notes::forget_pair,
+            figure_notes::favourite_pairs,
+            figure_notes::favourite_pair,
             figure_notes::last_figure,
             commands::close_portal_menu,
             commands::open_portal_menu,

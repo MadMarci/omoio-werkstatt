@@ -18,6 +18,10 @@ const MENU_KEY = "Tab";
 /// button, P, pairs.
 export const HOLD = "North held";
 
+/// Starring a figure, named as a place of its own too: Back does it on a pad,
+/// which no tab or page of the menus uses for anything else.
+export const FAVOURITE = "Favourite";
+
 /// The keys that do each place's job, as the menus' own key handler maps
 /// them (the keydown listener in `drive`, below), named as Big Picture
 /// names the same keys (src/bigpicture/keys.ts). Backspace and Delete both
@@ -30,6 +34,7 @@ const KEYS: Record<string, string> = {
   West: "Backspace",
   North: "P",
   [HOLD]: "Y",
+  [FAVOURITE]: "F",
   LB: "Q",
   RB: "E",
   Start: "F2",
@@ -44,6 +49,10 @@ const REPEAT_EVERY = 140;
 
 /// Does Start's job on a pad whose Start opens the menu.
 const STAND_IN = "LS";
+
+/// The pad's button that stars a figure, or the other free one on a pad
+/// whose Back opens the menu.
+const starButton = () => (opener === "Back" ? "RS" : "Back");
 
 export type Move = "up" | "down" | "left" | "right";
 
@@ -93,6 +102,7 @@ export function named(place: string): string {
   if (keysNamed) return KEYS[place] ?? place;
   if (place === "Dpad") return "D-pad";
   if (place === "Start" && opener === "Start") place = STAND_IN;
+  if (place === FAVOURITE) place = starButton();
   return nameOf(family ?? "generic", place === HOLD ? "North" : place);
 }
 
@@ -211,7 +221,7 @@ export function drive(menu: Page) {
         if (!held.has(input)) {
           downSince.set(input, time);
           if (keysNamed) await pressedPad();
-          page.press(input === STAND_IN && opener === "Start" ? "Start" : input);
+          page.press(input === STAND_IN && opener === "Start" ? "Start" : input === starButton() ? FAVOURITE : input);
         } else if (
           MOVES[input] &&
           time - (downSince.get(input) ?? time) > REPEAT_AFTER &&
@@ -268,11 +278,11 @@ export function drive(menu: Page) {
       // P for pair: a SuperCharger and its vehicle together.
       p: () => page.press("North"),
       P: () => page.press("North"),
-      // L for last, and F for favourite, which no button on a pad does.
+      // L for last, and F for favourite.
       l: () => page.press("LT"),
       L: () => page.press("LT"),
-      f: () => page.press("Favourite"),
-      F: () => page.press("Favourite"),
+      f: () => page.press(FAVOURITE),
+      F: () => page.press(FAVOURITE),
     };
     const act = keys[event.key];
     if (act) {

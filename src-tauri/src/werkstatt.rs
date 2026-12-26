@@ -633,6 +633,7 @@ mod tests {
         schreibe(o.ihr_lokal.join(save), b"stand 1");
         schreibe(o.ihr_daten.join("figures/Chop Chop.sky"), b"figur 1");
         schreibe(o.ihr_daten.join("figures/Backups/x.sky"), b"alt");
+        schreibe(o.ihr_daten.join("menu-figures.json"), br#"{"favourites":["Chop Chop.sky"],"pairs":[]}"#);
         schreibe(o.ihr_daten.join("settings.json"), b"{}");
         let bild = t.join("SF.iso");
         fs::copy(iso, &bild).unwrap();
@@ -659,6 +660,7 @@ mod tests {
         assert!(abdruck(&o.basis.join("Sicherungen")).iter().any(|(_, b)| b == b"bastelei"));
 
         assert!(o.basis.join("Sicherungen/2026-12-26 15-30 Werkstatt vor dem Holen").is_dir());
+        assert!(fs::read_to_string(o.daten.join("menu-figures.json")).unwrap().contains("Chop Chop.sky"), "die Favoriten kommen mit");
         assert_eq!((abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten)), vorher, "Holen lässt das richtige Omoio in Ruhe");
 
         // Zurückschreiben: nichts Neues, dann Neues hier, dann auf beiden Seiten.
