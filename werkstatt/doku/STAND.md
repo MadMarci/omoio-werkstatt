@@ -1,0 +1,31 @@
+# Stand
+
+Zuletzt nachgeführt: 26.12.2026
+
+## Fertig
+- [x] Zweites Omoio mit eigenem Namen, eigenen Daten und Portal-Menü
+- [x] Einrichten: Emulator kopieren, SWAP Force auspacken. Vom Nutzer bestätigt
+- [x] Spielstände und Figuren holen. Vom Nutzer bestätigt
+- [x] Mods an und aus, Zurücksetzen. „Rotes Hauptmenü“ im Spiel bestätigt
+- [x] Zurückschreiben mit Sicherung und Nachfrage. Unter Wine getestet, auf dem
+      PC noch nicht bestätigt
+- [x] Desktop-Verknüpfung. Auf dem PC noch nicht bestätigt
+- [ ] „Super Chop Chop“ (Werte in einem Skript) im Spiel prüfen
+
+## Als Nächstes
+1. **Spiel offenlegen:** alles Lesbare (Level, Texte, Skripte, Dateilisten) in
+   `Mods\Spiel` als durchsuchbare Dateien ausgeben
+2. **Neue Skylander mit bestimmtem Element.** Reihenfolge vom Leichten zum Schweren:
+   1. vorhandene Figur umfärben und Werte ändern
+   2. Element, Name und Texte einer vorhandenen Figur ändern
+   3. eigenes 3D-Modell auf ein vorhandenes Skelett setzen
+   4. ganz neue Figur mit eigener Nummer
+3. **Arenen umbauen:** ein Objekt verschieben, dann Sprungfelder und Teleporter,
+   zuletzt die Fläche vergrößern
+4. **Skripte schreiben:** Rückweg von C# nach `.vvl`
+
+## Offene Fragen
+- Wo SWAP Force Element und Nummer einer Figur festlegt
+- Wie `.igz`-Modelle (Netz, Skelett, Gewichte) aufgebaut sind
+- Ob das Spiel zusätzliche Figuren annimmt oder nur Ersatz für vorhandene
+- Welche Arena zuerst dran ist

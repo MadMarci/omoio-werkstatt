@@ -30,10 +30,10 @@ const RPCS3S_OWN: [&str; 2] = ["rpcs3/dev_hdd0", "rpcs3/games"];
 pub fn mark(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
-        let (Ok(local), Ok(roaming)) = (app.path().local_data_dir(), app.path().data_dir()) else {
+        let (Ok(local), Ok(roaming)) = (crate::ort::basis(), crate::ort::basis()) else {
             return;
         };
-        let (local, roaming) = (local.join("Omoio"), roaming.join("Omoio"));
+        let (local, roaming) = (local.join("Daten"), roaming.join("Daten"));
         let settings = Settings::load(&roaming.join("settings.json"));
         let library = Library::load(&roaming.join("library.json"));
         let games: Vec<PathBuf> = library

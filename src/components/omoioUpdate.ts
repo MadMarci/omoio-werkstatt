@@ -8,6 +8,7 @@ import { store } from "../state";
 /// before it is offered. Installing it closes Omoio, so it is only ever
 /// offered, and never while a game is running.
 
+const WERKSTATT: boolean = true;
 const FIRST_LOOK_MS = 8_000;
 const LOOK_EVERY_MS = 4 * 60 * 60 * 1000;
 
@@ -52,6 +53,8 @@ export function lookForUpdate(): Promise<Update | null> {
 }
 
 async function look(): Promise<Update | null> {
+  // Die Werkstatt ist ein eigener Bau. Ein Update des Originals gehört nicht hierher.
+  if (WERKSTATT) return null;
   setPhase("checking");
   const found = await check({ timeout: 30_000 });
   if (!found) {

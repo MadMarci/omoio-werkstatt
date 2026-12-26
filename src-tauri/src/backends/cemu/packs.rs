@@ -713,7 +713,7 @@ struct Kept {
 }
 
 fn kept_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().data_dir().map_err(|e| e.to_string())?.join("Omoio").join("cemu-packs.json"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten").join("cemu-packs.json"))
 }
 
 fn load_kept(app: &AppHandle) -> BTreeMap<String, Kept> {
@@ -1813,7 +1813,7 @@ $shadows = 2
         let Some(local) = std::env::var_os("LOCALAPPDATA") else {
             return;
         };
-        let packs = Path::new(&local).join("Omoio").join("cemu").join("portable").join(DOWNLOADED[0]).join(DOWNLOADED[1]);
+        let packs = Path::new(&local).join("Daten").join("cemu").join("portable").join(DOWNLOADED[0]).join(DOWNLOADED[1]);
         if !packs.is_dir() {
             return;
         }

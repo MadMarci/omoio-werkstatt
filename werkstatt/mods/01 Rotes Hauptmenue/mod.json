@@ -1,0 +1,12 @@
+{
+  "name": "Rotes Hauptmenü",
+  "beschreibung": "Der Test: Der Himmel im Hauptmenü wird rot statt blau. Siehst du das, kommen unsere Änderungen im Spiel an.",
+  "aenderungen": [
+    {
+      "datei": "textures\\juicestandard_mainmenu_background_10.igz",
+      "art": "umfaerben",
+      "ab": 2716,
+      "gruen": 0.45
+    }
+  ]
+}

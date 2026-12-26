@@ -45,8 +45,8 @@ const USER_AGENT: &str = "Omoio";
 const VERSION_FILE: &str = "omoio-version.txt";
 
 pub fn install_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let local_data = app.path().local_data_dir().map_err(|e| e.to_string())?;
-    Ok(local_data.join("Omoio").join("cemu"))
+    let local_data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(local_data.join("Daten").join("cemu"))
 }
 
 fn exe_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -576,7 +576,7 @@ fn gamepad_choice(app: &AppHandle, game: &Game) -> Option<String> {
 }
 
 fn settings_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().data_dir().map_err(|e| e.to_string())?.join("Omoio").join("settings.json"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten").join("settings.json"))
 }
 
 /// What was chosen for the mouse to turn in this game, if anything was.
@@ -593,7 +593,7 @@ fn title_id_for(app: &AppHandle, game: &Game) -> Option<String> {
     if is_cemus_id(&game.title_id) {
         return Some(game.title_id.to_ascii_lowercase());
     }
-    let data = app.path().data_dir().ok()?.join("Omoio");
+    let data = crate::ort::basis().ok()?.join("Daten");
     let known_file = data.join(TITLE_IDS);
     let known: TitleIds = read_list(&known_file).unwrap_or_default();
     if let Some(id) = known.get(&game.title_id) {
@@ -634,7 +634,7 @@ fn learn_title_id(known_file: &Path, title_id: &str, log: &str) -> Option<String
 }
 
 fn library_game(app: &AppHandle, title_id: &str) -> Option<Game> {
-    let file = app.path().data_dir().ok()?.join("Omoio").join("library.json");
+    let file = crate::ort::basis().ok()?.join("Daten").join("library.json");
     let library = crate::core::library::Library::load(&file);
     let game = library.games().iter().find(|game| game.title_id == title_id).cloned();
     game
@@ -1599,8 +1599,8 @@ impl super::EmulatorBackend for Cemu {
             }
         }
         if toy == Some(Toy::Skylanders) {
-            if let Ok(data) = app.path().data_dir() {
-                portal::know_kept_names(&data.join("Omoio").join(crate::core::figures::characters_file(Console::WiiU)));
+            if let Ok(data) = crate::ort::basis() {
+                portal::know_kept_names(&data.join("Daten").join(crate::core::figures::characters_file(Console::WiiU)));
             }
         }
         crate::fps_counter::prepare(app, &portable.join("settings.xml"), &COUNTER);
@@ -1644,8 +1644,8 @@ impl super::EmulatorBackend for Cemu {
 
     /// The first session of a disc image is what says where it saves.
     fn learn_saves(&self, app: &AppHandle, title_id: &str, log: &str, _began: std::time::SystemTime) {
-        let Ok(data) = app.path().data_dir() else { return };
-        if !is_cemus_id(title_id) && learn_title_id(&data.join("Omoio").join(TITLE_IDS), title_id, log).is_none() {
+        let Ok(data) = crate::ort::basis() else { return };
+        if !is_cemus_id(title_id) && learn_title_id(&data.join("Daten").join(TITLE_IDS), title_id, log).is_none() {
             crate::omoio_log::line(&format!("Cemu: its log didn't say which game {title_id} is"));
         }
     }

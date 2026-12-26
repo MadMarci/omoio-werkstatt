@@ -192,7 +192,7 @@ fn game_or_menu_in_front(app: &AppHandle, game: Option<isize>) -> bool {
 }
 
 pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().data_dir().map_err(|e| e.to_string())?.join("Omoio"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten"))
 }
 
 /// Where the user's figure files are kept.

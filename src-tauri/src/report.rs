@@ -93,10 +93,10 @@ struct Mine {
 }
 
 fn mine(app: &AppHandle) -> Mine {
-    let folder = |path: tauri::Result<PathBuf>| path.ok().map(|path| path.join("Omoio").to_string_lossy().into_owned());
+    let folder = |path: tauri::Result<PathBuf>| path.ok().map(|path| path.join("Daten").to_string_lossy().into_owned());
     let mut folders = Vec::new();
-    folders.extend(folder(app.path().data_dir()).map(|path| (path, "<Omoio's data>")));
-    folders.extend(folder(app.path().local_data_dir()).map(|path| (path, "<Omoio>")));
+    folders.extend(folder(crate::ort::basis()).map(|path| (path, "<Omoio's data>")));
+    folders.extend(folder(crate::ort::basis()).map(|path| (path, "<Omoio>")));
     folders.extend(std::env::var("SystemRoot").ok().map(|path| (path, "<Windows>")));
 
     let mut names: Vec<String> =
@@ -110,7 +110,7 @@ fn mine(app: &AppHandle) -> Mine {
     names.sort_by_key(|name| std::cmp::Reverse(name.len()));
     names.dedup();
 
-    let settings = app.path().data_dir().map(|dir| dir.join("Omoio").join("settings.json"));
+    let settings = crate::ort::basis().map(|dir| dir.join("Daten").join("settings.json"));
     let secrets = settings.ok().and_then(|file| crate::core::settings::Settings::load(&file).rawg_key);
     Mine { folders, names, secrets: secrets.into_iter().filter(|key| !key.is_empty()).collect() }
 }

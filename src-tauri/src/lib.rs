@@ -45,12 +45,16 @@ mod toy_menu;
 mod upgrades;
 mod vc_runtime;
 mod whats_new;
+mod ort;
+mod werkstatt;
+mod werkstatt_kern;
 mod window_place;
 #[cfg(test)]
 mod window_commands;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    ort::fenster_hierher();
     omoio_log::say_if_start_fails();
     cursor::let_go_if_omoio_fails();
     start_game::first();
@@ -169,6 +173,12 @@ pub fn run() {
         // app.rs), and shows nothing until it is done.
         .setup(|app| {
             omoio_log::window_made();
+            // Die Bilder liegen neben der exe, was sich in tauri.conf.json
+            // nicht sagen lässt.
+            use tauri::Manager;
+            for bilder in ["covers", "figure-pictures"] {
+                app.asset_protocol_scope().allow_directory(ort::basis()?.join(ort::DATEN).join(bilder), true)?;
+            }
             // First, so Big Picture fills the screen Omoio was on.
             window_place::restore(app.handle());
             #[cfg(desktop)]
@@ -191,6 +201,15 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            werkstatt::werkstatt_stand,
+            werkstatt::werkstatt_einrichten,
+            werkstatt::werkstatt_abgleichen,
+            werkstatt::werkstatt_zurueckschreiben,
+            werkstatt::werkstatt_verknuepfung,
+            werkstatt::werkstatt_mod,
+            werkstatt::werkstatt_zuruecksetzen,
+            werkstatt::werkstatt_ordner,
+
             commands::get_hardware_info,
             commands::get_rpcs3_version,
             commands::install_rpcs3,

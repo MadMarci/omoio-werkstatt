@@ -185,7 +185,7 @@ fn picture_in(unpacked: &Path, sets: &[Set], id: &str, trophy: u32) -> Option<Ve
 fn places(app: &AppHandle, game: &Game) -> Option<(PathBuf, Vec<Set>)> {
     let hdd = super::install_dir(app).ok()?.join("dev_hdd0");
     let unpacked = hdd.join("home").join(super::account::USER).join("trophy");
-    let known = app.path().data_dir().ok()?.join("Omoio").join("trophy-sets.json");
+    let known = crate::ort::basis().ok()?.join("Daten").join("trophy-sets.json");
     let found = sets(&hdd.join("game").join(&game.title_id), &game.path);
     let mut found = remembered(&known, game, found);
     if found.is_empty() && !game.path.exists() {

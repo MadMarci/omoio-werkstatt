@@ -98,8 +98,8 @@ impl Build {
 // RPCS3 ships as a portable folder, not an installer - extracting the
 // archive here is the whole install.
 pub fn install_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let local_data = app.path().local_data_dir().map_err(|e| e.to_string())?;
-    Ok(local_data.join("Omoio").join("rpcs3"))
+    let local_data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(local_data.join("Daten").join("rpcs3"))
 }
 
 /// Every `shaders_cache` in the game's cache, which is what RPCS3's own
@@ -569,9 +569,9 @@ impl super::EmulatorBackend for Rpcs3 {
         }
         #[cfg(windows)]
         if skylanders {
-            if let Ok(data) = app.path().data_dir() {
+            if let Ok(data) = crate::ort::basis() {
                 let kept = crate::core::figures::characters_file(crate::core::console::Console::Ps3);
-                portal::know_kept_names(&data.join("Omoio").join(kept));
+                portal::know_kept_names(&data.join("Daten").join(kept));
             }
         }
         Ok(())

@@ -767,10 +767,8 @@ impl super::EmulatorBackend for Dolphin {
         } else {
             command.arg("--batch");
         }
-        let library = app
-            .path()
-            .data_dir()
-            .map(|dir| Library::load(&dir.join("Omoio").join("library.json")))
+        let library = crate::ort::basis()
+            .map(|dir| Library::load(&dir.join("Daten").join("library.json")))
             .unwrap_or_default();
         let discs = discs(game, library.games());
         if discs.len() > 1 {
@@ -780,7 +778,7 @@ impl super::EmulatorBackend for Dolphin {
             // game alone and is never saved (`CommandLineConfigLayerLoader`).
             command.arg("--config").arg("Dolphin.Core.AutoDiscChange=True");
         }
-        let omoio = app.path().data_dir().map(|dir| dir.join("Omoio").join("settings.json"));
+        let omoio = crate::ort::basis().map(|dir| dir.join("Daten").join("settings.json"));
         let game_language = omoio.ok().and_then(|file| crate::core::settings::Settings::load(&file).game_language);
         command.args(language_args(self.console, game_language.as_deref()));
         command.args(game_config::sampling_args(&game.title_id, crate::hardware::detect_gpu().as_ref()));

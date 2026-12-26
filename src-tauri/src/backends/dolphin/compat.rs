@@ -198,12 +198,12 @@ fn entries_of(game: &Game, console: Console) -> Vec<Entry> {
 }
 
 fn cache_path(app: &AppHandle, console: Console) -> Result<PathBuf, String> {
-    let data = app.path().data_dir().map_err(|e| e.to_string())?;
+    let data = crate::ort::basis().map_err(|e| e.to_string())?;
     let name = match console {
         Console::GameCube => "dolphin-gamecube-compatibility.json",
         _ => "dolphin-wii-compatibility.json",
     };
-    Ok(data.join("Omoio").join(name))
+    Ok(data.join("Daten").join(name))
 }
 
 fn now() -> u64 {

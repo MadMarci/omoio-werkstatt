@@ -1,0 +1,30 @@
+{
+  "name": "Super Chop Chop",
+  "beschreibung": "Chop Chop rutscht viermal so lange, seine Arkeyan-Klinge hält fünfmal so lange, und der Schildstoß macht mehr Schaden.",
+  "aenderungen": [
+    {
+      "archiv": "chopchop.pak",
+      "datei": "scripts\\chopchop.vvl",
+      "art": "bytes",
+      "stelle": 38794,
+      "alt": "40000000",
+      "neu": "41000000"
+    },
+    {
+      "archiv": "chopchop.pak",
+      "datei": "scripts\\chopchop.vvl",
+      "art": "bytes",
+      "stelle": 38783,
+      "alt": "40800000",
+      "neu": "41a00000"
+    },
+    {
+      "archiv": "chopchop.pak",
+      "datei": "scripts\\chopchop.vvl",
+      "art": "bytes",
+      "stelle": 41265,
+      "alt": "50",
+      "neu": "7f"
+    }
+  ]
+}

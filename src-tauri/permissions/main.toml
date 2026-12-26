@@ -8,6 +8,15 @@
 identifier = "main-window"
 description = "Everything Omoio's own window can ask for"
 commands.allow = [
+    "werkstatt_stand",
+    "werkstatt_einrichten",
+    "werkstatt_abgleichen",
+    "werkstatt_zurueckschreiben",
+    "werkstatt_verknuepfung",
+    "werkstatt_mod",
+    "werkstatt_zuruecksetzen",
+    "werkstatt_ordner",
+
     "get_hardware_info",
     "get_rpcs3_version",
     "install_rpcs3",

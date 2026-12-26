@@ -1,0 +1,1 @@
+Damit Linux den Pfad zu scene.rs auflösen kann (capture.rs).

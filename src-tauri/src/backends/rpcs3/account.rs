@@ -97,7 +97,7 @@ fn config_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn settings_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().data_dir().map_err(|e| e.to_string())?.join("Omoio").join("settings.json"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten").join("settings.json"))
 }
 
 /// PS3 names are short and plain. Anything else is trimmed rather than

@@ -99,7 +99,7 @@ static CANCEL: AtomicBool = AtomicBool::new(false);
 static COPYING: Mutex<Option<&'static str>> = Mutex::new(None);
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().data_dir().map_err(|e| e.to_string())?.join("Omoio"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten"))
 }
 
 /// Where a game's pictures are kept: one folder per game, so each shows its
@@ -165,11 +165,9 @@ fn fingerprint(bytes: &[u8]) -> String {
 
 /// The reader, downloaded the first time and checked every time.
 async fn reader(app: &AppHandle) -> Result<PathBuf, String> {
-    let path = app
-        .path()
-        .local_data_dir()
+    let path = crate::ort::basis()
         .map_err(|e| e.to_string())?
-        .join("Omoio")
+        .join("Daten")
         .join("tools")
         .join(READER);
     if std::fs::read(&path).is_ok_and(|bytes| fingerprint(&bytes) == READER_SHA256) {
@@ -270,7 +268,7 @@ fn copies_for(game: &Game) -> bool {
 }
 
 fn local_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().local_data_dir().map_err(|e| e.to_string())?.join("Omoio"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten"))
 }
 
 /// Where a copy of the game may go, in the order tried.

@@ -1,0 +1,18 @@
+# Omoio Werkstatt wird unter Linux für Windows gebaut, siehe werkstatt/bauen.sh.
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc-posix"
+# curve25519-dalek: Omoio verlangt stabiles Rust. build-std braucht
+# RUSTC_BOOTSTRAP, deshalb ist der einfache Rechenweg fest eingestellt.
+rustflags = ["--cfg=curve25519_dalek_backend=\"serial\"", "-C", "link-arg=-static"]
+
+[unstable]
+build-std = ["std", "panic_abort", "test"]
+panic-abort-tests = true
+
+[env]
+CC_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-gcc-posix"
+CXX_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-g++-posix"
+AR_x86_64_pc_windows_gnu = "x86_64-w64-mingw32-ar"

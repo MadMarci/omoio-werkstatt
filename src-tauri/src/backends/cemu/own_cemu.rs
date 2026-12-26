@@ -459,7 +459,7 @@ mod tests {
             "not a game",
         );
         let from = places(&theirs, None).unwrap();
-        let omoio = scratch.0.join("Omoio").join("portable");
+        let omoio = scratch.0.join("Daten").join("portable");
         std::fs::create_dir_all(&omoio).unwrap();
         let to = Places {
             keys: omoio.join("keys.txt"),
@@ -587,7 +587,7 @@ mod tests {
             "keys are added, none taken away"
         );
 
-        let aside = scratch.0.join("Omoio").join("replaced-saves");
+        let aside = scratch.0.join("Daten").join("replaced-saves");
         let notes = scratch.0.join("notes");
         replace(&from, &to, GAME, &aside, &notes, 1_700_000_000).unwrap();
         assert_eq!(std::fs::read_dir(&notes).unwrap().count(), 0, "nothing is left to finish");

@@ -346,7 +346,7 @@ mod tests {
     /// table against the real thing. Skipped where there is none.
     #[test]
     fn every_sensei_in_cemus_real_list_is_in_the_table() {
-        let Some(file) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("Omoio").join("characters-wiiu.json")) else {
+        let Some(file) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("Daten").join("characters-wiiu.json")) else {
             return;
         };
         let Ok(text) = std::fs::read_to_string(file) else {

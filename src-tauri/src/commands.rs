@@ -248,8 +248,8 @@ pub fn get_firmware_version(app: AppHandle) -> Option<String> {
 }
 
 fn omoio_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let data = app.path().data_dir().map_err(|e| e.to_string())?;
-    Ok(data.join("Omoio"))
+    let data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(data.join("Daten"))
 }
 
 pub(crate) fn library_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -271,8 +271,8 @@ pub fn get_games_folder(app: AppHandle) -> Result<Option<String>, String> {
 #[tauri::command]
 pub fn set_games_folder(app: AppHandle, path: String) -> Result<(), String> {
     let path = PathBuf::from(path);
-    let local = app.path().local_data_dir().map_err(|e| e.to_string())?;
-    if is_inside(&path, &local.join("Omoio")) || is_inside(&path, &omoio_data_dir(&app)?) {
+    let local = crate::ort::basis().map_err(|e| e.to_string())?;
+    if is_inside(&path, &local.join("Daten")) || is_inside(&path, &omoio_data_dir(&app)?) {
         return Err("That's one of Omoio's own folders, which go when it's uninstalled. Choose another one.".to_string());
     }
     Settings::edit(&settings_path(&app)?, |settings| settings.games_folder = Some(path))
@@ -3691,7 +3691,7 @@ mod tests {
     #[test]
     fn the_games_folder_is_never_one_that_goes_with_omoio() {
         let dir = std::env::temp_dir().join(format!("omoio-own-folder-{}", std::process::id()));
-        let own = dir.join("Omoio");
+        let own = dir.join("Daten");
         std::fs::create_dir_all(own.join("Games")).unwrap();
         std::fs::create_dir_all(dir.join("Omoio games")).unwrap();
         assert!(is_inside(&own, &own));

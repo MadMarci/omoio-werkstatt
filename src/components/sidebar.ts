@@ -15,6 +15,18 @@ export interface Entry {
 
 export const RAIL: [string, Entry[]][] = [
   [
+    "Werkstatt",
+    [
+      {
+        view: "werkstatt",
+        label: "Werkstatt",
+        icon: "hammer",
+        hint: "Einrichten, Spielstände holen, Mods an und aus",
+        words: "mods spielstand zurücksetzen spielwiese",
+      },
+    ],
+  ],
+  [
     "Setup",
     [
       {

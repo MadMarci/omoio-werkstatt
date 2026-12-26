@@ -46,8 +46,8 @@ pub(crate) const AUTOMATIC: &str = "omoio-automatic";
 const REPLACED: &str = "omoio-replaced";
 
 pub(crate) fn backups_dir(app: &AppHandle, title_id: &str) -> Result<PathBuf, String> {
-    let data = app.path().data_dir().map_err(|e| e.to_string())?;
-    Ok(data.join("Omoio").join("saves").join(title_id))
+    let data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(data.join("Daten").join("saves").join(title_id))
 }
 
 fn now() -> u64 {
@@ -121,7 +121,7 @@ pub fn restore(app: &AppHandle, backend: &dyn EmulatorBackend, game: &Game, made
 
 /// Where saves on their way in are noted (`Moving`).
 pub(crate) fn notes_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().data_dir().map_err(|e| e.to_string())?.join("Omoio"))
+    Ok(crate::ort::basis().map_err(|e| e.to_string())?.join("Daten"))
 }
 
 const NOTE: &str = "moving-saves";
@@ -427,10 +427,10 @@ fn next_name(backups: &Path, now: u64) -> u64 {
 /// Clears the copies that were being made or removed when Omoio ended, of
 /// every game. Asked once as Omoio starts, before it makes any.
 pub fn tidy(app: &AppHandle) {
-    let Ok(data) = app.path().data_dir() else {
+    let Ok(data) = crate::ort::basis() else {
         return;
     };
-    for backups in std::fs::read_dir(data.join("Omoio").join("saves")).into_iter().flatten().flatten() {
+    for backups in std::fs::read_dir(data.join("Daten").join("saves")).into_iter().flatten().flatten() {
         sweep(&backups.path());
         let _ = std::fs::remove_dir_all(backups.path().join(COMING));
     }
@@ -1258,7 +1258,7 @@ mod tests {
     fn saves_on_a_drive_that_is_away_are_finished_once_it_is_back() {
         for (copied, moved_out) in [(false, false), (true, false), (true, true)] {
             let tree = Tree::new(&format!("restore-away-{copied}-{moved_out}"));
-            let notes = tree.0.join("Omoio");
+            let notes = tree.0.join("Daten");
             let target = tree.0.join("drive/mlc/save/ONE");
             tree.file("backup/ONE/DATA.BIN", b"old one");
             tree.file("drive/mlc/save/ONE/DATA.BIN", b"now one");

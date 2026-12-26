@@ -761,7 +761,7 @@ pub(crate) mod tests {
     /// Skipped where there are none; the files never leave this machine.
     #[test]
     fn the_figures_the_game_wrote_here_decrypt_and_check_out() {
-        let Some(folder) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("Omoio").join("figures")) else {
+        let Some(folder) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("Daten").join("figures")) else {
             return;
         };
         let Ok(entries) = std::fs::read_dir(&folder) else {

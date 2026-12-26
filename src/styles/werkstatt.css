@@ -1,0 +1,164 @@
+/* Die Seite der Werkstatt. Ihr Rot steht für sie, das Blau für das richtige
+   Omoio, damit die Richtung auf einen Blick klar ist. */
+.wk-h {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.wk-tausch {
+  --wk: #ff6b4a;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 1.3fr) minmax(0, 1fr);
+  align-items: stretch;
+  max-width: 760px;
+  padding: 18px;
+  gap: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background:
+    radial-gradient(60% 130% at 0% 50%, rgba(18, 107, 252, 0.16), transparent 70%),
+    radial-gradient(60% 130% at 100% 50%, rgba(255, 107, 74, 0.16), transparent 70%), var(--panel);
+}
+.wk-seite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+.wk-bild {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  color: #fff;
+}
+.wk-bild svg {
+  width: 26px;
+  height: 26px;
+}
+.wk-seite.omoio .wk-bild {
+  background: var(--brand);
+  box-shadow: 0 6px 22px var(--brand-glow);
+}
+.wk-seite.werkstatt .wk-bild {
+  background: #d9432a;
+  box-shadow: 0 6px 22px rgba(255, 107, 74, 0.45);
+}
+.wk-unter {
+  color: var(--mute);
+  font-size: 12px;
+}
+.wk-mitte {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.wk-knopf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--raise);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.1s;
+}
+.wk-knopf:hover {
+  background: var(--raise2);
+}
+.wk-knopf.holen:hover {
+  border-color: var(--brand-lit);
+}
+.wk-knopf.zurueck:hover {
+  border-color: var(--wk);
+}
+.wk-knopf:active {
+  transform: scale(0.98);
+}
+.wk-knopf:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.wk-knopf:disabled {
+  color: var(--dim);
+  pointer-events: none;
+}
+.wk-knopf.armed {
+  border-color: var(--bad-line);
+  color: var(--bad-text);
+}
+.wk-pfeil {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.wk-pfeil svg {
+  width: 18px;
+  height: 18px;
+}
+.wk-knopf.holen .wk-pfeil {
+  order: 2;
+  margin-left: auto;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  transform: rotate(180deg);
+}
+.wk-knopf.zurueck .wk-pfeil {
+  background: rgba(255, 107, 74, 0.16);
+  color: #ff9d86;
+}
+.wk-text {
+  display: flex;
+  flex-direction: column;
+}
+.wk-titel {
+  font-size: 14px;
+  font-weight: 650;
+}
+.wk-meldung {
+  max-width: 760px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.wk-meldung:empty {
+  display: none;
+}
+.wk-meldung.bad {
+  color: var(--bad-text);
+}
+.wk-hinweis {
+  margin: 10px 0 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+.wk-frage {
+  max-width: 760px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--warn);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  font-size: 13px;
+}
+.wk-frage p {
+  margin: 4px 0 12px;
+  color: var(--mute);
+}
+.wk-frage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

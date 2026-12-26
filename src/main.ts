@@ -26,6 +26,7 @@ import {
   playingGame,
   setGameFullscreen,
   showsSkylanders,
+  werkstattStand,
 } from "./api";
 import { playAsked, renderBigPicture, sayOverBigPicture } from "./bigpicture/bigPicture";
 import { watchPadBatteries } from "./components/padBattery";
@@ -50,6 +51,7 @@ import { skylandersPlace } from "./views/skylanders";
 import { trophiesPlace } from "./views/trophies";
 import { renderCatalogue } from "./views/catalogue";
 import { renderHomebrew } from "./views/homebrew";
+import { renderWerkstatt } from "./views/werkstatt";
 import { renderController } from "./views/controller";
 import { renderEmulators } from "./views/emulators";
 import { renderUpdates } from "./views/updates";
@@ -66,6 +68,7 @@ const VIEWS: Partial<Record<ViewId, () => View | Promise<View>>> = {
   library: renderLibrary,
   catalogue: renderCatalogue,
   homebrew: renderHomebrew,
+  werkstatt: renderWerkstatt,
   controller: renderController,
   emulators: renderEmulators,
   updates: renderUpdates,
@@ -328,7 +331,15 @@ async function playAskedGame(): Promise<void> {
 // Asked once, before anything else is worth doing. Emulator updates wait for
 // it, so a first run never downloads the same emulator twice. A game asked for
 // starts before them, so it doesn't meet its own emulator being replaced.
-void openSetupIfNeeded()
+/// Die Werkstatt holt sich beim ersten Start alles aus dem richtigen Omoio,
+/// statt noch einmal nach Emulatoren und Firmware zu fragen.
+async function werkstattZuerst(): Promise<void> {
+  const stand = await werkstattStand().catch(() => null);
+  if (stand && !stand.eingerichtet && stand.omoio_da) store.setView("werkstatt");
+  else await openSetupIfNeeded();
+}
+
+void werkstattZuerst()
   .then(() => Promise.allSettled([versionsRead, gamesRead, stateRead]))
   .then(() => {
     // One after another, so a shortcut pressed twice finds its game starting.

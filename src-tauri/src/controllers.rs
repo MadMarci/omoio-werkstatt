@@ -13,8 +13,8 @@ use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Manager};
 
 fn omoio_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let data = app.path().data_dir().map_err(|e| e.to_string())?;
-    Ok(data.join("Omoio"))
+    let data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(data.join("Daten"))
 }
 
 fn path(app: &AppHandle) -> Result<PathBuf, String> {

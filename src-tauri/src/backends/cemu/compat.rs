@@ -160,8 +160,8 @@ fn read_page(page_id: u64, title: &str, text: &str) -> Game {
 }
 
 fn cache_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let data = app.path().data_dir().map_err(|e| e.to_string())?;
-    Ok(data.join("Omoio").join("cemu-compatibility.json"))
+    let data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(data.join("Daten").join("cemu-compatibility.json"))
 }
 
 fn now() -> u64 {

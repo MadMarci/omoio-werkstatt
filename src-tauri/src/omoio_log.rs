@@ -91,13 +91,13 @@ pub fn couldnt_open() {
     let text = wide(&format!(
         "{what}\n\nWhat went wrong is in Omoio's log, in the logs folder beside Omoio's settings."
     ));
-    let title = wide("Omoio");
+    let title = wide("Omoio Werkstatt");
     unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONERROR) };
 }
 
 #[cfg(not(test))]
 fn folder() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("APPDATA")?).join("Omoio").join("logs"))
+    Some(crate::ort::basis().ok()?.join(crate::ort::DATEN).join("logs"))
 }
 
 /// A test's lines go to the temporary folder: the code under test logs as it

@@ -25,7 +25,7 @@ export function renderTitlebar(): HTMLElement {
   bar.setAttribute("data-tauri-drag-region", "");
   bar.innerHTML = `
     <div class="top-main" data-tauri-drag-region>
-      <div class="wordmark" data-tauri-drag-region>${MARK}<span class="wide-only">Omoio</span></div>
+      <div class="wordmark" data-tauri-drag-region>${MARK}<span class="wide-only">Omoio <b style="color:#ff6b4a">Werkstatt</b></span></div>
       <nav class="places" aria-label="Places"></nav>
       <div class="top-actions" data-tauri-drag-region>
         <button class="top-pad" id="top-pad">${icon("gamepad-2")}<span class="wide-only top-pad-name"></span></button>

@@ -29,6 +29,7 @@ export type ViewId =
   | "trophies"
   | "catalogue"
   | "homebrew"
+  | "werkstatt"
   | "controller"
   | "emulators"
   | "updates"

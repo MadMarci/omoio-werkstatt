@@ -24,3 +24,15 @@ Thumbs.db
 
 # working notes, kept on this machine and not published
 docs/
+
+# Omoio Werkstatt: gebautes Paket und alles, was vom Spiel stammt
+werkstatt/paket/
+*.pak
+*.iso
+*.rvz
+*.sky
+*.vvl
+*.igz
+EBOOT.BIN
+*.PUP
+src-tauri/target/

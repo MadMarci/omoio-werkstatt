@@ -888,7 +888,7 @@ pub async fn run_save_picture(app: AppHandle, request: tauri::ipc::Request<'_>) 
     }
     let png = png.clone();
     aside(move || {
-        let folder = app.path().picture_dir().map_err(|e| e.to_string())?.join("Omoio");
+        let folder = crate::ort::basis().map_err(|e| e.to_string())?.join("Daten");
         let name = format!("Omoio game mode {}.png", now() / 1000);
         std::fs::create_dir_all(&folder)
             .and_then(|()| std::fs::write(folder.join(&name), png))

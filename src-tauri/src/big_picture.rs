@@ -94,10 +94,8 @@ pub fn resume(app: &AppHandle) {
 /// Opens in Big Picture when the user asked for that, and starts listening
 /// for the two buttons.
 pub fn start(app: &AppHandle) {
-    let asked = app
-        .path()
-        .data_dir()
-        .map(|dir| Settings::load(&dir.join("Omoio").join("settings.json")).start_in_big_picture)
+    let asked = crate::ort::basis()
+        .map(|dir| Settings::load(&dir.join("Daten").join("settings.json")).start_in_big_picture)
         .unwrap_or(false);
     if asked {
         let _ = set(app, true);

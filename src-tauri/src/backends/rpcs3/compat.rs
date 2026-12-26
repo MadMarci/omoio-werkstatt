@@ -217,8 +217,8 @@ fn strip_word<'a>(head: &'a str, word: &str) -> Option<&'a str> {
 }
 
 fn cache_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let data = app.path().data_dir().map_err(|e| e.to_string())?;
-    Ok(data.join("Omoio").join("compatibility.json"))
+    let data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(data.join("Daten").join("compatibility.json"))
 }
 
 fn now() -> u64 {

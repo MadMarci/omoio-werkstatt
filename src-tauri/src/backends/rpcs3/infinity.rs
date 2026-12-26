@@ -432,7 +432,7 @@ struct Kept {
 /// `characters`), since reading it takes a few seconds.
 pub fn list(app: &AppHandle, pid: u32) -> Result<Listed<ToyFigure>, String> {
     let version = super::detect_version(app).unwrap_or_default();
-    let file = app.path().data_dir().ok().map(|data| data.join("Omoio").join(KEPT));
+    let file = crate::ort::basis().ok().map(|data| data.join("Daten").join(KEPT));
     kept_or_read(file.as_deref(), &version, || from_maker(pid))
 }
 

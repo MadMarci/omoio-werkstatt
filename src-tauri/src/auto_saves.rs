@@ -75,7 +75,7 @@ fn wanted(app: &AppHandle) -> bool {
 
 /// The games played whose copy isn't taken yet, for the next Omoio.
 fn owed_file(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().data_dir().ok()?.join("Omoio").join("saves-owed.json"))
+    Some(crate::ort::basis().ok()?.join("Daten").join("saves-owed.json"))
 }
 
 /// Notes on disk that this game is being played, so its copy is taken even if

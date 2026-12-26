@@ -550,11 +550,9 @@ pub fn take_unkept_play() -> bool {
 /// Says whether it was added, so what wasn't is added the next time.
 fn add_play(app: &AppHandle, title_id: &str, seconds: u64, at: std::time::SystemTime) -> bool {
     let at = at.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let added = app
-        .path()
-        .data_dir()
+    let added = crate::ort::basis()
         .map_err(|e| e.to_string())
-        .and_then(|dir| crate::core::playtime::add(&dir.join("Omoio"), title_id, seconds, at));
+        .and_then(|dir| crate::core::playtime::add(&dir.join("Daten"), title_id, seconds, at));
     if let Err(why) = &added {
         crate::omoio_log::line(&format!("couldn't keep the play time of {title_id}: {why}"));
     }
@@ -1286,10 +1284,10 @@ const AFTER_PRESS: std::time::Duration = std::time::Duration::from_millis(250);
 /// Fills in a game's version from the emulator's log when the game's own
 /// files couldn't give one, as with an encrypted Wii U disc image.
 fn learn_version(app: &AppHandle, title_id: &str, version: String) {
-    let Ok(data_dir) = app.path().data_dir() else {
+    let Ok(data_dir) = crate::ort::basis() else {
         return;
     };
-    let file = data_dir.join("Omoio").join("library.json");
+    let file = data_dir.join("Daten").join("library.json");
     use crate::core::library::Library;
     let unknown = |library: &Library| {
         library.games().iter().any(|game| game.title_id == title_id && game.version.is_none())
@@ -1464,10 +1462,10 @@ fn keep_session_log(
         events: display,
     };
 
-    let Ok(data_dir) = app.path().data_dir() else {
+    let Ok(data_dir) = crate::ort::basis() else {
         return;
     };
-    let logs = data_dir.join("Omoio").join("logs");
+    let logs = data_dir.join("Daten").join("logs");
     if std::fs::create_dir_all(&logs).is_err() {
         return;
     }
@@ -1566,7 +1564,7 @@ fn write_record(data_dir: &std::path::Path, logs: &std::path::Path, record: &Rec
     };
 
     let index = logs.join("sessions.json");
-    let settings = crate::core::settings::Settings::load(&data_dir.join("Omoio").join("settings.json"));
+    let settings = crate::core::settings::Settings::load(&data_dir.join("Daten").join("settings.json"));
     // Settings that can't be opened don't say how many to keep, so none goes.
     let keep = (!settings.unopened).then_some(settings.keep_sessions);
     // A scan or a backup has the list for a moment, not for long.

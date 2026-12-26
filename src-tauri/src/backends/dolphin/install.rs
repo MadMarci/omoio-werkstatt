@@ -19,8 +19,8 @@ use tokio::io::AsyncWriteExt;
 const VERSION_FILE: &str = "omoio-version.txt";
 
 pub fn install_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let local_data = app.path().local_data_dir().map_err(|e| e.to_string())?;
-    Ok(local_data.join("Omoio").join("dolphin"))
+    let local_data = crate::ort::basis().map_err(|e| e.to_string())?;
+    Ok(local_data.join("Daten").join("dolphin"))
 }
 
 pub fn exe_path(app: &AppHandle) -> Result<PathBuf, String> {

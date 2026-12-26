@@ -1,0 +1,14 @@
+﻿EIGENE MODS BAUEN
+=================
+Ein Mod ist ein Ordner in "Eigene Mods" mit einer mod.json. Vorlagen sind die
+beiden Beispiele. In einem Mod kann liegen:
+
+archive\<name>.pak\<Weg im Archiv>   ersetzt eine Datei in einem Archiv
+dateien\PS3_GAME\...                 ersetzt eine ganze Datei des Spiels
+mod.json, "aenderungen"              ändert einzelne Werte:
+  art "bytes"      stelle, alt, neu (Hex)
+  art "text"       suche, ersetze (muss genau einmal vorkommen)
+  art "umfaerben"  ab, gruen (nur für DXT5-Texturen)
+
+Ohne "archiv" gilt eine Änderung in jedem Archiv, in dem die Datei liegt.
+Gebt nur den Mod-Ordner weiter, nie Dateien aus dem Spiel.

@@ -1,0 +1,33 @@
+﻿OMOIO WERKSTATT
+===============
+Alles zu unserem Projekt liegt in diesem Ordner und nur hier.
+
+STARTEN
+1. Programm\Omoio-Werkstatt.exe doppelklicken.
+2. Warnt Windows: "Weitere Informationen", dann "Trotzdem ausführen".
+3. Auf der Seite "Werkstatt" auf "Jetzt einrichten" klicken und warten.
+   Das braucht etwa 15 GB freien Platz.
+4. In der Library SWAP Force starten.
+Später findet ihr die Seite unter Settings > Werkstatt.
+
+SPIELSTÄNDE
+"Spielstände holen" kopiert aus eurem Omoio in die Werkstatt.
+"Zurückschreiben" kopiert Neues aus der Werkstatt in euer Omoio. Dafür muss
+das richtige Omoio geschlossen sein. Wurde auf beiden Seiten gespielt, fragt
+die Werkstatt nach. Der ersetzte Stand liegt danach unter "Sicherungen".
+
+ORDNER
+Programm        die exe und ihre Daten (Emulator, Figuren, Spielstände)
+Eigene Mods     jeder Mod ein eigener Ordner
+Spiel           das ausgepackte SWAP Force und die Originaldateien
+Sicherungen     Spielstände und Figuren, die ersetzt wurden
+Werkzeuge       kleine Python-Skripte zum Lesen der Spieldateien
+Quellcode       unsere Änderungen am Omoio-Quellcode
+Doku            was wir herausgefunden haben
+"Spiel" und "Sicherungen" legt das Programm selbst an.
+
+Wichtig: Den Ordner nach dem Einrichten nicht verschieben oder umbenennen,
+sonst findet das Programm das Spiel nicht mehr.
+
+Gebaut aus Omoio 0.5.1 von Bertram Bech (MIT-Lizenz). Kein offizielles
+Omoio, Fehler hier bitte nicht dort melden.

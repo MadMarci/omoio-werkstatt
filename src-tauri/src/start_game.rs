@@ -122,6 +122,12 @@ fn known<'a>(library: &'a Library, title_id: &str) -> Option<&'a Game> {
     library.games().iter().find(|game| game.title_id == title_id)
 }
 
+/// Legt eine Verknüpfung zur Werkstatt selbst an.
+pub fn werkstatt_verknuepfen(link: &Path) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    shortcut::write(link, &exe, "", "Omoio Werkstatt").map_err(|e| format!("Die Verknüpfung ließ sich nicht anlegen: {e}"))
+}
+
 /// Puts a shortcut to a game on the desktop.
 pub fn make_shortcut(desktop: &Path, game: &Game) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;

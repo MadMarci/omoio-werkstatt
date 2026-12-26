@@ -2447,3 +2447,63 @@ export function visitOff(path: string): Promise<void> {
 export function visitLeave(): Promise<void> {
   return invoke("visit_leave");
 }
+
+/// The Werkstatt, src-tauri/src/werkstatt.rs.
+export interface WerkstattMod {
+  id: string;
+  name: string;
+  beschreibung: string;
+  an: boolean;
+  fehler: string | null;
+}
+
+export interface WerkstattStand {
+  eingerichtet: boolean;
+  omoio_da: boolean;
+  abgleich: number | null;
+  zurueck: number | null;
+  offen: number;
+  ordner: string;
+  mods: WerkstattMod[];
+}
+
+export function werkstattStand(): Promise<WerkstattStand> {
+  return invoke("werkstatt_stand");
+}
+
+export function werkstattEinrichten(): Promise<WerkstattStand> {
+  return invoke("werkstatt_einrichten");
+}
+
+export function werkstattAbgleichen(zeit: string): Promise<WerkstattStand> {
+  return invoke("werkstatt_abgleichen", { zeit });
+}
+
+export interface WerkstattZurueck {
+  geschrieben: string[];
+  beide: string[];
+}
+
+export function werkstattZurueckschreiben(zeit: string, beide: "fragen" | "lassen" | "ersetzen"): Promise<WerkstattZurueck> {
+  return invoke("werkstatt_zurueckschreiben", { zeit, beide });
+}
+
+export function werkstattVerknuepfung(): Promise<void> {
+  return invoke("werkstatt_verknuepfung");
+}
+
+export function werkstattMod(id: string, an: boolean): Promise<WerkstattStand> {
+  return invoke("werkstatt_mod", { id, an });
+}
+
+export function werkstattZuruecksetzen(): Promise<WerkstattStand> {
+  return invoke("werkstatt_zuruecksetzen");
+}
+
+export function werkstattOrdner(): Promise<void> {
+  return invoke("werkstatt_ordner");
+}
+
+export function onWerkstattFortschritt(run: (p: { was: string; fertig: number; gesamt: number }) => void): Promise<() => void> {
+  return listen<{ was: string; fertig: number; gesamt: number }>("werkstatt-fortschritt", (event) => run(event.payload));
+}
