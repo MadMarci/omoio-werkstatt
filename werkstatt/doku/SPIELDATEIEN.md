@@ -75,7 +75,8 @@ Bausteine aus anderen Leveln: `SpawnerComponentData`, `TimerComponentData`,
   Skripte und Formate, nur für neuere Spiele gedacht
 
 ## Angriffe einer Figur ändern
-Am Beispiel `eruptor.pak`, alles lesbares XML:
+Am Beispiel `eruptor.pak`, alles lesbares XML. Geänderte Zeiten in `_combat.igx`
+wirken im Spiel, das ist bestätigt. Die übrigen Werte sind noch nicht ausprobiert:
 
 - `behavior_events\skylanders\<figur>\<figur>_combat.igx`: Zeitablauf jedes Angriffs.
   `_time` ist der Zeitpunkt in Sekunden. `CCEAttackSpawn` erzeugt ein Geschoss,

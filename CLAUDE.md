@@ -19,6 +19,12 @@ Spielständen. Gebastelt wird in der Omoio Werkstatt.
   Spiel klappt, wenn er es bestätigt hat.
 - NefariousTechSupport/igRewrite8 ist eine gute Quelle zum Format, lehnt aber
   Beiträge von KI ab: dort nichts einreichen.
+- **Testmods wieder entfernen:** Sobald der Nutzer einen Test als erfolgreich meldet,
+  kommt die Mod weg: erst in der Werkstatt ausschalten, dann den Ordner unter `Eigene Mods`
+  löschen. Das Gelernte bleibt in der Doku.
+- Jede größere Erweiterung (z. B. ein neuer Skylander) bekommt einen eigenen Chat im
+  selben Projekt.
+- Mods nach `.claude/skills/mod-bauen/SKILL.md` bauen.
 - Bestätigte Abläufe als Skill unter `.claude/skills` festhalten, Plan in `STAND.md`.
 - Nach jedem Abschnitt `werkstatt/doku/STAND.md` nachführen.
 

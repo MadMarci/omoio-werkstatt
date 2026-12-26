@@ -57,14 +57,17 @@ LADER=$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -path '*webview2-com-sys
 if [ "${1:-}" = testen ]; then
   sagen "Gesamttest"
   T=$(mktemp -d)
-  python3 "$WURZEL/werkstatt/testdaten.py" "$T/disc"
+  # Unsere Mods und die Testmods. Ins Paket kommen nur unsere Mods.
+  mkdir "$T/mods"
+  cp -r "$WURZEL/werkstatt/mods/." "$WURZEL/werkstatt/testmods/." "$T/mods/"
+  python3 "$WURZEL/werkstatt/testdaten.py" "$T/disc" "$T/mods"
   genisoimage -quiet -J -joliet-long -r -o "$T/t.iso" "$T/disc"
   cargo test --release --features tauri/custom-protocol --lib --no-run 2>&1 | tee "$T/bau.log"
   EXE=$(grep -oE 'target/[^)]*\.exe' "$T/bau.log" | tail -1)
   cp "$LADER" "$(dirname "$EXE")/"
   # Eine leere Umgebung, weil manche Variablen Wine abstürzen lassen.
   (cd "$(dirname "$EXE")" && env -i HOME="$T" PATH=/usr/bin:/bin WINEDEBUG=-all WINEDLLOVERRIDES=mscoree,mshtml= \
-    WERKSTATT_ISO="Z:$T/t.iso" WERKSTATT_MODS="Z:$WURZEL/werkstatt/mods" \
+    WERKSTATT_ISO="Z:$T/t.iso" WERKSTATT_MODS="Z:$T/mods" \
     wine "./$(basename "$EXE")" werkstatt --test-threads=1 --nocapture)
   env -i HOME="$T" PATH=/usr/bin:/bin wineserver -w || true
   rm -rf "$T"

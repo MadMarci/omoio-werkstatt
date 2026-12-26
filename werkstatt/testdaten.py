@@ -1,7 +1,7 @@
 """Baut eine erfundene Disc für den Gesamttest, ohne Dateien aus dem Spiel.
 
-Sie hat genau das, was die Mods unter werkstatt/mods ändern wollen.
-Aufruf: python testdaten.py <Zielordner>"""
+Sie hat genau das, was die Mods im Mod-Ordner ändern wollen.
+Aufruf: python testdaten.py <Zielordner> <Mod-Ordner>"""
 import json, os, struct, sys, zlib
 
 
@@ -32,10 +32,9 @@ def pak(dateien):
     return bytes(b) + b"\0" * (anfang - len(b)) + daten + namen + texte
 
 
-def main(ziel):
+def main(ziel, mods):
     archive = os.path.join(ziel, "PS3_GAME", "USRDIR", "archives")
     os.makedirs(archive)
-    mods = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mods")
     inhalte = {}
     for mod in sorted(os.listdir(mods)):
         with open(os.path.join(mods, mod, "mod.json"), encoding="utf-8-sig") as f:
@@ -64,6 +63,6 @@ def main(ziel):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

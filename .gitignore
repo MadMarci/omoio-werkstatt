@@ -36,3 +36,5 @@ werkstatt/paket/
 EBOOT.BIN
 *.PUP
 src-tauri/target/
+
+__pycache__/

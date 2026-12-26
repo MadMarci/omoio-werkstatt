@@ -10,9 +10,10 @@ Zuletzt nachgeführt: 26.12.2026
 - [x] Zurückschreiben mit Sicherung und Nachfrage. Unter Wine getestet, auf dem
       PC noch nicht bestätigt
 - [x] Desktop-Verknüpfung. Auf dem PC noch nicht bestätigt
-- [ ] „Super Chop Chop“ (Werte in einem Skript) im Spiel prüfen
-- [ ] „Schneller Eruptor“ (Zeiten in `eruptor_combat.igx`) im Spiel prüfen. Liegt
-      auf dem PC, an einer Kopie des echten Archivs geprüft
+- [x] „Schneller Eruptor“ (Zeiten in `eruptor_combat.igx`): im Spiel bestätigt am
+      26.12.2026. Testmod, danach entfernt
+- [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
+      Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 
 ## Als Nächstes
 1. **Spiel offenlegen:** alles Lesbare (Level, Texte, Skripte, Dateilisten) in
@@ -34,7 +35,7 @@ dazu als Vorschlag für das Konto des Nutzers. Vorher keinen Skill anlegen.
 | Skill | Bereit, wenn |
 |---|---|
 | `skylander-anlegen` | eine eigene Figur im Spiel steht (Schema: Name, Element, Vorlage, Farben, Werte, Modell) |
-| `mod-bauen` | „Super Chop Chop“ bestätigt oder „Schneller Eruptor“ bestätigt ist, dann sind Textur und Werte belegt |
+| `mod-bauen` | fertig, liegt unter `.claude/skills/mod-bauen` |
 | `arena-umbauen` | die erste umgebaute Arena spielbar ist |
 | `werkstatt-veroeffentlichen` | eine neue Fassung ohne Hilfe gebaut und abgelegt wurde |
 
