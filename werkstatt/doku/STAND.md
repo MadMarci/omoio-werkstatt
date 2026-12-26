@@ -50,8 +50,8 @@ dazu als Vorschlag für das Konto des Nutzers. Vorher keinen Skill anlegen.
 Die Liste (`menu-figures.json` in `Daten`) gehört dem, der an diesem PC spielt. Jede
 Werkstatt hat ihre eigene, unabhängig vom Spielstand. Sie nennt nur die Figuren, das
 Level steckt in der Figur selbst. Beim Einrichten kommt sie aus dem richtigen Omoio,
-danach lässt „Spielstände holen“ sie in Ruhe (gebaut am 26.12.2026, vom Nutzer noch
-nicht bestätigt). „Zurückschreiben“ gibt sie nicht zurück. Mehr in `PORTAL.md`
+danach lässt „Spielstände holen“ sie in Ruhe (vom Nutzer
+bestätigt am 26.12.2026). „Zurückschreiben“ gibt sie nicht zurück. Mehr in `PORTAL.md`
 
 ## Offene Fragen
 - Wo SWAP Force Element und Nummer einer Figur festlegt

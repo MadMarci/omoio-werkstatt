@@ -9,7 +9,7 @@ Das Menü über dem laufenden Spiel. Beschriftung englisch, wie im Original.
 | Stern mit View am Controller, F oder F2 am Rechner | im Spiel bestätigt am 26.12.2026 |
 | Swapper als Favorit, gemischte Paare und ganze | im Spiel bestätigt am 26.12.2026 |
 | Öffnen räumt das Portal leer, LT holt den letzten Skylander zurück | im Spiel bestätigt am 26.12.2026 |
-| „Spielstände holen“ lässt die Favoriten in Ruhe | Test grün, exe liegt auf dem PC, vom Nutzer noch nicht bestätigt |
+| „Spielstände holen“ lässt die Favoriten in Ruhe | auf dem PC bestätigt am 26.12.2026 |
 
 ## Wo es steht
 - `src/portal.ts`: `buildTabs()` baut die Register, `turnFavourite()`, `favourite()` und
