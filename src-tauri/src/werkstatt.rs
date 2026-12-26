@@ -301,6 +301,10 @@ fn sichern(lokal: &Path, daten: &Path, nach: &Path) -> Ergebnis<()> {
 /// Was Omoio zu den Figuren aufschreibt, nach ihrem Dateinamen.
 const LISTEN: [&str; 2] = ["figure-games.json", "made-figures.json"];
 
+/// Die Favoriten und Swapper-Paare. Sie gehören dem, der an diesem PC spielt:
+/// Beim Einrichten kommen sie mit, danach rührt das Holen sie nicht mehr an.
+const FAVORITEN: &str = "menu-figures.json";
+
 /// Holt die PS3-Spielstände und die Figuren aus dem richtigen Omoio. Was die
 /// Werkstatt vorher hatte, kommt nach `Sicherungen`.
 fn abgleichen(sagen: Sagen, orte: &Orte, zeit: &str) -> Ergebnis<()> {
@@ -321,10 +325,10 @@ fn abgleichen(sagen: Sagen, orte: &Orte, zeit: &str) -> Ergebnis<()> {
         }
         zettel.gemeinsam.insert(s.id.clone(), abdruck.clone());
     }
-    for liste in LISTEN.into_iter().chain(["menu-figures.json"]) {
-        let von = orte.ihr_daten.join(liste);
-        if von.is_file() {
-            kern::datei_kopieren(&von, &orte.daten.join(liste))?;
+    for liste in LISTEN.into_iter().chain([FAVORITEN]) {
+        let (von, nach) = (orte.ihr_daten.join(liste), orte.daten.join(liste));
+        if von.is_file() && !(liste == FAVORITEN && nach.exists()) {
+            kern::datei_kopieren(&von, &nach)?;
         }
     }
     zettel.abgleich = Some(jetzt());
@@ -655,12 +659,18 @@ mod tests {
 
         // Die Werkstatt spielt weiter, dann wird geholt.
         fs::write(o.lokal.join(save), b"bastelei").unwrap();
+        let favoriten = o.daten.join(FAVORITEN);
+        assert!(fs::read_to_string(&favoriten).unwrap().contains("Chop Chop.sky"), "beim Einrichten kommen die Favoriten mit");
+        fs::write(&favoriten, br#"{"favourites":["Eigene.sky"],"pairs":[]}"#).unwrap();
         abgleichen(&|_| {}, &o, "2026-12-26 15-30").unwrap();
         assert_eq!(fs::read(o.lokal.join(save)).unwrap(), b"stand 1");
         assert!(abdruck(&o.basis.join("Sicherungen")).iter().any(|(_, b)| b == b"bastelei"));
 
         assert!(o.basis.join("Sicherungen/2026-12-26 15-30 Werkstatt vor dem Holen").is_dir());
-        assert!(fs::read_to_string(o.daten.join("menu-figures.json")).unwrap().contains("Chop Chop.sky"), "die Favoriten kommen mit");
+        assert!(fs::read_to_string(&favoriten).unwrap().contains("Eigene.sky"), "das Holen lässt die Favoriten in Ruhe");
+        fs::remove_file(&favoriten).unwrap();
+        abgleichen(&|_| {}, &o, "noch einmal").unwrap();
+        assert!(fs::read_to_string(&favoriten).unwrap().contains("Chop Chop.sky"), "ohne eigene Liste kommt die andere");
         assert_eq!((abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten)), vorher, "Holen lässt das richtige Omoio in Ruhe");
 
         // Zurückschreiben: nichts Neues, dann Neues hier, dann auf beiden Seiten.

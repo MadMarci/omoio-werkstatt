@@ -46,11 +46,12 @@ dazu als Vorschlag für das Konto des Nutzers. Vorher keinen Skill anlegen.
 | `arena-umbauen` | die erste umgebaute Arena spielbar ist |
 | `werkstatt-veroeffentlichen` | eine neue Fassung ohne Hilfe gebaut und abgelegt wurde |
 
-## Bekannte Lücken
-- „Spielstände holen“ ersetzt die Favoritenliste der Werkstatt ohne Sicherung,
-  „Zurückschreiben“ gibt Favoriten nicht zurück. Nötig: Listen beim Holen
-  zusammenführen und `menu-figures.json` mitsichern, beim Zurückschreiben die Sterne
-  einzelner Figuren mitgeben. `favourite_pairs` kennt das richtige Omoio nicht
+## Favoriten
+Die Liste (`menu-figures.json` in `Daten`) gehört dem, der an diesem PC spielt. Jede
+Werkstatt hat ihre eigene, unabhängig vom Spielstand. Sie nennt nur die Figuren, das
+Level steckt in der Figur selbst. Beim Einrichten kommt sie aus dem richtigen Omoio,
+danach lässt „Spielstände holen“ sie in Ruhe (gebaut am 26.12.2026, vom Nutzer noch
+nicht bestätigt). „Zurückschreiben“ gibt sie nicht zurück
 
 ## Offene Fragen
 - Wo SWAP Force Element und Nummer einer Figur festlegt
