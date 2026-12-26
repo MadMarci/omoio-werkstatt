@@ -95,10 +95,33 @@ impl Orte {
     }
 }
 
+/// Welche Knöpfe SWAP Force im Spiel zeigt. Nur die Bilder, nicht die Belegung.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Knoepfe {
+    /// Wie auf der Disc.
+    #[default]
+    Playstation,
+    Xbox,
+    Nintendo,
+}
+
+impl Knoepfe {
+    /// Was dafür ins Spiel kommt, gebaut von `werkstatt/knoepfe/bauen.py`.
+    fn packung(self) -> Option<&'static [u8]> {
+        match self {
+            Knoepfe::Playstation => None,
+            Knoepfe::Xbox => Some(include_bytes!("knoepfe/xbox.bin")),
+            Knoepfe::Nintendo => Some(include_bytes!("knoepfe/nintendo.bin")),
+        }
+    }
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Merkzettel {
     aktiv: Vec<String>,
+    knoepfe: Knoepfe,
     abgleich: Option<u64>,
     zurueck: Option<u64>,
     /// Der Abdruck jedes Spielstands und jeder Figur, als beide Seiten
@@ -138,6 +161,7 @@ pub struct Stand {
     ordner: String,
     /// Woher das Einrichten alles nimmt. Danach leer.
     quellen: Vec<Quelle>,
+    knoepfe: Knoepfe,
     mods: Vec<ModStand>,
 }
 
@@ -166,6 +190,7 @@ fn stand(orte: &Orte) -> Stand {
         offen: if orte.eingerichtet() { vergleichen(orte, &zettel).iter().filter(|s| s.wir_neu).count() } else { 0 },
         ordner: orte.basis.to_string_lossy().into_owned(),
         quellen: if orte.eingerichtet() { Vec::new() } else { quellen::zeigen(orte) },
+        knoepfe: zettel.knoepfe,
         mods,
     }
 }
@@ -515,13 +540,13 @@ fn einrichten(sagen: Sagen, orte: &Orte) -> Ergebnis<()> {
     abgleichen(sagen, orte, "")
 }
 
-/// Spielt die Mods in `aktiv` ein. SWAP Force legt sich Kopien seiner
+/// Spielt die Knöpfe und die Mods in `aktiv` ein. SWAP Force legt sich Kopien seiner
 /// Archive in den Zwischenspeicher; der wird geleert, sonst liefe die alte.
-fn mods_setzen(orte: &Orte, aktiv: Vec<String>) -> Ergebnis<()> {
+fn mods_setzen(orte: &Orte, knoepfe: Knoepfe, aktiv: Vec<String>) -> Ergebnis<()> {
     if !orte.eingerichtet() {
         return Err("Richte die Werkstatt zuerst ein.".into());
     }
-    let ergebnis = orte.spiel().anwenden(&orte.mods(), &aktiv);
+    let ergebnis = orte.spiel().anwenden(knoepfe.packung(), &orte.mods(), &aktiv);
     let zwischen = orte.lokal.join("rpcs3").join("dev_hdd1").join("caches");
     for e in fs::read_dir(&zwischen).into_iter().flatten().flatten() {
         if e.file_name().to_string_lossy().starts_with(SPIEL) {
@@ -530,7 +555,7 @@ fn mods_setzen(orte: &Orte, aktiv: Vec<String>) -> Ergebnis<()> {
     }
     let mut zettel = Merkzettel::lesen(orte);
     // Nach einem Fehler ist das Spiel original.
-    zettel.aktiv = if ergebnis.is_ok() { aktiv } else { Vec::new() };
+    (zettel.knoepfe, zettel.aktiv) = if ergebnis.is_ok() { (knoepfe, aktiv) } else { Default::default() };
     zettel.schreiben(orte)?;
     ergebnis
 }
@@ -607,13 +632,25 @@ pub async fn werkstatt_verknuepfung(app: AppHandle) -> Ergebnis<()> {
 #[tauri::command]
 pub async fn werkstatt_mod(app: AppHandle, id: String, an: bool) -> Ergebnis<Stand> {
     arbeiten(app, move |_, orte| {
-        let mut aktiv = Merkzettel::lesen(orte).aktiv;
+        let Merkzettel { mut aktiv, knoepfe, .. } = Merkzettel::lesen(orte);
         aktiv.retain(|a| *a != id && orte.mods().join(a).is_dir());
         if an {
             aktiv.push(id);
         }
         aktiv.sort();
-        mods_setzen(orte, aktiv)
+        mods_setzen(orte, knoepfe, aktiv)
+    })
+    .await
+    .map(|(_, stand)| stand)
+}
+
+/// Wechselt die Knöpfe im Spiel. Eingeschaltete Mods bleiben an.
+#[tauri::command]
+pub async fn werkstatt_knoepfe(app: AppHandle, art: Knoepfe) -> Ergebnis<Stand> {
+    arbeiten(app, move |_, orte| {
+        let mut aktiv = Merkzettel::lesen(orte).aktiv;
+        aktiv.retain(|a| orte.mods().join(a).is_dir());
+        mods_setzen(orte, art, aktiv)
     })
     .await
     .map(|(_, stand)| stand)
@@ -621,7 +658,7 @@ pub async fn werkstatt_mod(app: AppHandle, id: String, an: bool) -> Ergebnis<Sta
 
 #[tauri::command]
 pub async fn werkstatt_zuruecksetzen(app: AppHandle) -> Ergebnis<Stand> {
-    arbeiten(app, |_, orte| mods_setzen(orte, Vec::new())).await.map(|(_, stand)| stand)
+    arbeiten(app, |_, orte| mods_setzen(orte, Knoepfe::default(), Vec::new())).await.map(|(_, stand)| stand)
 }
 
 #[tauri::command]
@@ -754,14 +791,57 @@ mod tests {
         schreibe(o.lokal.join("rpcs3/dev_hdd1/caches/BLES01860_X/data.1"), b"alt");
         let ids: Vec<String> = stand(&o).mods.into_iter().map(|m| m.id).collect();
         assert!(!ids.is_empty());
-        mods_setzen(&o, ids).unwrap();
+        mods_setzen(&o, Knoepfe::default(), ids).unwrap();
         assert!(!o.lokal.join("rpcs3/dev_hdd1/caches/BLES01860_X").exists());
         assert!(stand(&o).mods.iter().all(|m| m.an && m.fehler.is_none()));
         assert_ne!(abdruck(&o.spielordner()), spiel);
-        mods_setzen(&o, Vec::new()).unwrap();
+        mods_setzen(&o, Knoepfe::default(), Vec::new()).unwrap();
+        assert_eq!(abdruck(&o.spielordner()), spiel);
+
+        // Die erfundene Disc hat keine Knöpfe: Fehler, und das Spiel bleibt original.
+        assert!(mods_setzen(&o, Knoepfe::Xbox, Vec::new()).is_err());
+        assert_eq!(stand(&o).knoepfe, Knoepfe::Playstation);
         assert_eq!(abdruck(&o.spielordner()), spiel);
 
         assert_eq!((abdruck(&ihr_lokal), abdruck(&o.ihr_daten)), vorher, "das richtige Omoio blieb unberührt");
+        fs::remove_dir_all(&t).unwrap();
+    }
+
+    /// An Kopien der echten Archive. `WERKSTATT_KNOEPFE` nennt den Ordner mit
+    /// `essentialui.pak` und `permanent_ps3.pak`, `WERKSTATT_KNOEPFE_SOLL` den
+    /// mit den Dateien, die `bauen.py` als Vorschau schreibt.
+    #[test]
+    fn knoepfe_an_echten_archiven() {
+        let (Some(paks), Some(soll)) = (std::env::var_os("WERKSTATT_KNOEPFE"), std::env::var_os("WERKSTATT_KNOEPFE_SOLL")) else { return };
+        let t = std::env::temp_dir().join(format!("knoepfe-{}", std::process::id()));
+        let spiel = Spiel { ordner: t.join("Spiel"), originale: t.join("Originale") };
+        let archive = spiel.ordner.join("PS3_GAME/USRDIR/archives");
+        fs::create_dir_all(&archive).unwrap();
+        for pak in ["essentialui.pak", "permanent_ps3.pak"] {
+            fs::write(archive.join(pak), fs::read(Path::new(&paks).join(pak)).unwrap()).unwrap();
+        }
+        let vorher = abdruck(&archive);
+        for (art, name) in [(Knoepfe::Xbox, "xbox"), (Knoepfe::Nintendo, "nintendo")] {
+            spiel.anwenden(art.packung(), &t, &[]).unwrap();
+            let mut dateien = 0;
+            for pak in ["essentialui.pak", "permanent_ps3.pak"] {
+                for e in kern::inhalt(&archive.join(pak)).unwrap().0 {
+                    let gleich = Path::new(&soll).join(name).join(e.name.replace('\\', "/"));
+                    let original = kern::lesen(&Path::new(&paks).join(pak), &e.name).unwrap();
+                    let ist = kern::lesen(&archive.join(pak), &e.name).unwrap();
+                    if gleich.is_file() {
+                        dateien += 1;
+                        assert_eq!(ist, fs::read(gleich).unwrap(), "{}", e.name);
+                        assert_ne!(ist, original, "{}", e.name);
+                    } else {
+                        assert_eq!(ist, original, "{}", e.name);
+                    }
+                }
+            }
+            assert_eq!(dateien, 14);
+        }
+        spiel.anwenden(None, &t, &[]).unwrap();
+        assert_eq!(abdruck(&archive), vorher);
         fs::remove_dir_all(&t).unwrap();
     }
 }

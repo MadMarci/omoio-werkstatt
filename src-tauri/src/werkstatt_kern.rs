@@ -3,6 +3,7 @@
 //! damit er für sich geprüft werden kann.
 
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
@@ -439,6 +440,56 @@ pub fn dateien(ordner: &Path) -> Vec<PathBuf> {
     alle
 }
 
+// ---- Eigene Fassungen von Dateien des Spiels ----
+
+/// Eine Datei des Spiels, neu zusammengesetzt aus Stücken des Originals und
+/// eigenen Bytes. So steht im Programm nichts, was aus dem Spiel stammt.
+/// Gebaut von `werkstatt/knoepfe/bauen.py`.
+#[derive(Debug, Deserialize)]
+struct Fassung {
+    archiv: String,
+    datei: String,
+    /// SHA-256 des Originals und des Ergebnisses.
+    vorher: String,
+    nachher: String,
+    teile: Vec<Teil>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Teil {
+    /// Anfang und Länge im Original.
+    Original(usize, usize),
+    /// Eigene Bytes als Hex.
+    Eigen(String),
+}
+
+fn pruefsumme(b: &[u8]) -> String {
+    Sha256::digest(b).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+impl Fassung {
+    fn bauen(&self, original: &[u8]) -> Ergebnis<Vec<u8>> {
+        if pruefsumme(original) != self.vorher {
+            return Err(format!("{} sieht in deinem Spiel anders aus als erwartet.", self.datei));
+        }
+        let mut neu = Vec::with_capacity(original.len());
+        for teil in &self.teile {
+            match teil {
+                Teil::Original(an, lang) => {
+                    let ende = an.checked_add(*lang);
+                    neu.extend_from_slice(ende.and_then(|ende| original.get(*an..ende)).ok_or("Eine Fassung ist beschädigt.")?);
+                }
+                Teil::Eigen(text) => neu.extend(hex(text)?),
+            }
+        }
+        if pruefsumme(&neu) != self.nachher {
+            return Err(format!("{} ließ sich nicht richtig zusammensetzen.", self.datei));
+        }
+        Ok(neu)
+    }
+}
+
 const NEUE: &str = "_neue_dateien.txt";
 
 /// Das entpackte Spiel und der Ordner, in dem die Originale jeder Datei
@@ -547,10 +598,28 @@ impl Spiel {
         Ok(())
     }
 
-    /// Setzt zurück und spielt die Mods in `aktiv` der Reihe nach ein. Geht
-    /// einer schief, ist das Spiel wieder original, und der Fehler nennt ihn.
-    pub fn anwenden(&self, mods: &Path, aktiv: &[String]) -> Ergebnis<()> {
+    /// Spielt eine Packung eigener Fassungen ein (JSON, mit Deflate gepackt).
+    fn fassungen(&self, packung: &[u8]) -> Ergebnis<()> {
+        let alle: Vec<Fassung> = serde_json::from_reader(flate2::read::DeflateDecoder::new(packung)).map_err(|e| e.to_string())?;
+        for f in &alle {
+            let im_spiel = Path::new("PS3_GAME").join("USRDIR").join("archives").join(&f.archiv);
+            let pak = self.ordner.join(&im_spiel);
+            let neu = f.bauen(&lesen(&pak, &f.datei)?)?;
+            self.sichern(&im_spiel)?;
+            ersetzen(&pak, &f.datei, &neu)?;
+        }
+        Ok(())
+    }
+
+    /// Setzt zurück, spielt die `packung` der Werkstatt ein und dann die Mods
+    /// in `aktiv` der Reihe nach. Geht etwas schief, ist das Spiel wieder
+    /// original, und der Fehler nennt den Mod.
+    pub fn anwenden(&self, packung: Option<&[u8]>, mods: &Path, aktiv: &[String]) -> Ergebnis<()> {
         self.zuruecksetzen()?;
+        if let Some(Err(fehler)) = packung.map(|p| self.fassungen(p)) {
+            self.zuruecksetzen()?;
+            return Err(format!("Knöpfe im Spiel: {fehler}"));
+        }
         for id in aktiv {
             if !sauber(id) {
                 continue;
@@ -561,5 +630,28 @@ impl Spiel {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fassung(vorher: &[u8], nachher: &[u8]) -> Fassung {
+        Fassung {
+            archiv: "a.pak".into(),
+            datei: "x".into(),
+            vorher: pruefsumme(vorher),
+            nachher: pruefsumme(nachher),
+            teile: vec![Teil::Original(0, 2), Teil::Eigen("5859".into()), Teil::Original(4, 1)],
+        }
+    }
+
+    #[test]
+    fn fassung_aus_original_und_eigenem() {
+        assert_eq!(fassung(b"abcde", b"abXYe").bauen(b"abcde").unwrap(), b"abXYe");
+        assert!(fassung(b"abcde", b"abXYe").bauen(b"abcdE").is_err(), "ein anderes Original bleibt, wie es ist");
+        assert!(fassung(b"abcde", b"falsch").bauen(b"abcde").is_err());
+        assert!(fassung(b"abcd", b"abXYe").bauen(b"abcd").is_err(), "ein Stück hinter dem Ende");
     }
 }

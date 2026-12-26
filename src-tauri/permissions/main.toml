@@ -15,6 +15,7 @@ commands.allow = [
     "werkstatt_zurueckschreiben",
     "werkstatt_verknuepfung",
     "werkstatt_mod",
+    "werkstatt_knoepfe",
     "werkstatt_zuruecksetzen",
     "werkstatt_ordner",
 

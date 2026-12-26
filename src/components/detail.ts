@@ -23,6 +23,7 @@ import {
   revealFolder,
   startModes,
   stopFigurePictures,
+  werkstattStand,
   CONSOLE_SHORT,
   EMULATOR_OF,
   type Game,
@@ -37,6 +38,7 @@ import { openHost } from "../coop/screen";
 import { PLAY_WITH } from "../coop/words";
 import type { CatalogueSelection } from "../state";
 import { GRAPHICS_COME_BACK, openGameSettings } from "./gameSettingsSheet";
+import { knoepfeName, openModSettings, WERKSTATT_SPIEL } from "./modSettingsSheet";
 import { asksFirst, button } from "./settingRow";
 import { isOneFile, openImportSheet } from "./importSheet";
 import { rawgCredit } from "./rawgCredit";
@@ -316,6 +318,7 @@ function fill(body: HTMLElement, words: HTMLElement, game: Game): void {
           <h2 class="card-h">This game</h2>
           <div class="d-list" id="detail-list">
             ${listRow("settings", "settings-2", "Game settings", "Picture, sound and speed, for this game only")}
+            ${game.title_id === WERKSTATT_SPIEL ? listRow("mods", "hammer", "Mod Settings", "Knöpfe im Spiel: PlayStation, Xbox oder Nintendo") : ""}
             ${listRow("language", "languages", "Game language", "One choice for every game, in Settings")}
             ${listRow("packs", "puzzle", "Community packs", "Fixes and extras other players made")}
             ${listRow("update", "refresh-cw", "Game version", "Look for official updates")}
@@ -768,6 +771,19 @@ function fill(body: HTMLElement, words: HTMLElement, game: Game): void {
     // Which portal the game uses decides what its page says.
     store.setGames(await listGames());
   });
+
+  const modsRow = body.querySelector<HTMLButtonElement>("#detail-mods");
+  if (modsRow) {
+    const showKnoepfe = async () => {
+      const stand = await werkstattStand().catch(() => null);
+      if (stand && !left()) valueOf("mods").textContent = knoepfeName(stand.knoepfe);
+    };
+    void showKnoepfe();
+    modsRow.onclick = () =>
+      void openModSettings(showKnoepfe).catch((err) => {
+        listNote.textContent = typeof err === "string" ? err : "Die Mod Settings ließen sich nicht öffnen.";
+      });
+  }
 
   // One choice for every game, so the row shows it and opens it in Settings.
   const showLanguage = async () => {

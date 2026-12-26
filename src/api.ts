@@ -2459,6 +2459,9 @@ export function visitLeave(): Promise<void> {
 }
 
 /// The Werkstatt, src-tauri/src/werkstatt.rs.
+/// Welche Knöpfe SWAP Force im Spiel zeigt.
+export type Knoepfe = "playstation" | "xbox" | "nintendo";
+
 export interface WerkstattMod {
   id: string;
   name: string;
@@ -2485,6 +2488,7 @@ export interface WerkstattStand {
   ordner: string;
   /// Leer, sobald eingerichtet ist.
   quellen: WerkstattQuelle[];
+  knoepfe: Knoepfe;
   mods: WerkstattMod[];
 }
 
@@ -2520,6 +2524,10 @@ export function werkstattVerknuepfung(): Promise<void> {
 
 export function werkstattMod(id: string, an: boolean): Promise<WerkstattStand> {
   return invoke("werkstatt_mod", { id, an });
+}
+
+export function werkstattKnoepfe(art: Knoepfe): Promise<WerkstattStand> {
+  return invoke("werkstatt_knoepfe", { art });
 }
 
 export function werkstattZuruecksetzen(): Promise<WerkstattStand> {

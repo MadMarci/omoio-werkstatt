@@ -209,6 +209,7 @@ pub fn run() {
             werkstatt::werkstatt_zurueckschreiben,
             werkstatt::werkstatt_verknuepfung,
             werkstatt::werkstatt_mod,
+            werkstatt::werkstatt_knoepfe,
             werkstatt::werkstatt_zuruecksetzen,
             werkstatt::werkstatt_ordner,
 
