@@ -11,6 +11,7 @@ import { savesScreen, settingsScreen } from "../src/bigpicture/settings";
 import { renderDetail } from "../src/components/detail";
 import { openGameSettings } from "../src/components/gameSettingsSheet";
 import { importDropped, openImportSheet } from "../src/components/importSheet";
+import { openModSettings } from "../src/components/modSettingsSheet";
 import { openSaves } from "../src/components/savesSheet";
 import { renderTitlebar } from "../src/components/titlebar";
 import { openUpdates } from "../src/components/updatesSheet";
@@ -494,6 +495,29 @@ test("Saved games never says there are none when they couldn't be read", async (
   answer("game_saves", () => [true, [], null]);
   buttonSaying("Try again", sheet).click();
   await until(() => !buttonSaying("Back up now", sheet).disabled, "the saves once they can be read");
+});
+
+test("Mod Settings wechselt die Knöpfe und sagt, warum es nicht ging", async () => {
+  let knoepfe = "playstation";
+  let gemeldet = 0;
+  answer("werkstatt_stand", () => ({ eingerichtet: true, knoepfe, mods: [] }));
+  answer("werkstatt_knoepfe", ({ art }) => ({ eingerichtet: true, knoepfe: (knoepfe = art), mods: [] }));
+  await openModSettings(() => (gemeldet += 1));
+  const sheet = document.querySelector<HTMLElement>(".sheet")!;
+  const gedrueckt = () => sheet.querySelector('[aria-pressed="true"]')?.textContent;
+  check(gedrueckt() === "PlayStation", "es beginnt mit der Disc");
+  buttonSaying("Nintendo", sheet).click();
+  check(buttonSaying("Fertig", sheet).disabled && buttonSaying("Xbox", sheet).disabled, "während des Einbaus geht nichts anderes");
+  await until(() => sheet.textContent!.includes("Nintendo ist eingestellt."), "die Bestätigung");
+  check(knoepfe === "nintendo" && gedrueckt() === "Nintendo" && gemeldet === 1, "die Wahl kam an");
+
+  const grund = "Beende erst das Spiel in der Werkstatt.";
+  answer("werkstatt_knoepfe", () => {
+    throw grund;
+  });
+  buttonSaying("Xbox", sheet).click();
+  await until(() => sheet.textContent!.includes(grund), "der Grund");
+  check(gedrueckt() === "Nintendo" && !buttonSaying("Xbox", sheet).disabled, "die alte Wahl gilt weiter");
 });
 
 const results: { name: string; failed?: string }[] = [];
