@@ -332,10 +332,11 @@ async function playAskedGame(): Promise<void> {
 // it, so a first run never downloads the same emulator twice. A game asked for
 // starts before them, so it doesn't meet its own emulator being replaced.
 /// Die Werkstatt holt sich beim ersten Start alles aus dem richtigen Omoio,
-/// statt noch einmal nach Emulatoren und Firmware zu fragen.
+/// statt noch einmal nach Emulatoren und Firmware zu fragen. Fehlt es, sagt
+/// die Seite das und zeigt, wo es herkommt.
 async function werkstattZuerst(): Promise<void> {
   const stand = await werkstattStand().catch(() => null);
-  if (stand && !stand.eingerichtet && stand.omoio_da) store.setView("werkstatt");
+  if (stand && !stand.eingerichtet) store.setView("werkstatt");
   else await openSetupIfNeeded();
 }
 

@@ -9,9 +9,10 @@
 
 use crate::backends::{processes, rpcs3};
 use crate::core::library::{Game, Library};
-use crate::core::{console::Console, files, ps3_image};
+use crate::core::{console::Console, files};
 use crate::session::Session;
 use crate::werkstatt_kern::{self as kern, Ergebnis, Spiel};
+use crate::werkstatt_quellen::{self as quellen, Art, Quelle, Wahl};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -21,7 +22,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
-const SPIEL: &str = "BLES01860";
+pub(crate) const SPIEL: &str = "BLES01860";
 const FERTIG: &str = "spiel-fertig.txt";
 /// Was nach dem Auspacken frei bleiben soll.
 const LUFT: u64 = 2 << 30;
@@ -29,13 +30,19 @@ const LUFT: u64 = 2 << 30;
 /// Es läuft immer nur eine Arbeit.
 static ARBEIT: Mutex<()> = Mutex::new(());
 
-struct Orte {
-    /// Das richtige Omoio, nur zum Lesen.
-    ihr_lokal: PathBuf,
-    ihr_daten: PathBuf,
+pub(crate) struct Orte {
+    /// Das richtige Omoio, nur zum Lesen: sein Emulator, dessen Spielstände,
+    /// die Figuren und der Ordner mit der Bibliothek. Die ersten drei kann
+    /// man vor dem Einrichten selbst wählen (`werkstatt_quellen`).
+    pub(crate) ihr_rpcs3: PathBuf,
+    pub(crate) ihre_saves: PathBuf,
+    pub(crate) ihre_figuren: PathBuf,
+    pub(crate) ihr_daten: PathBuf,
     lokal: PathBuf,
-    daten: PathBuf,
-    basis: PathBuf,
+    pub(crate) daten: PathBuf,
+    pub(crate) basis: PathBuf,
+    /// Das selbst gewählte Spiel. Sonst gilt das aus der Bibliothek.
+    pub(crate) ihr_spiel: Option<PathBuf>,
 }
 
 impl Orte {
@@ -43,13 +50,28 @@ impl Orte {
         let lokal = app.path().local_data_dir().map_err(|e| e.to_string())?;
         let daten = app.path().data_dir().map_err(|e| e.to_string())?;
         let programm = crate::ort::basis().map_err(|e| e.to_string())?;
-        Ok(Self {
-            ihr_lokal: lokal.join("Omoio"),
-            ihr_daten: daten.join("Omoio"),
-            lokal: programm.join(crate::ort::DATEN),
-            daten: programm.join(crate::ort::DATEN),
-            basis: programm.parent().ok_or("Der Ordner der Werkstatt fehlt.")?.to_path_buf(),
-        })
+        let basis = programm.parent().ok_or("Der Ordner der Werkstatt fehlt.")?.to_path_buf();
+        Ok(Self::aus(&lokal.join("Omoio"), daten.join("Omoio"), programm.join(crate::ort::DATEN), basis))
+    }
+
+    /// Mit dem, was selbst gewählt wurde, und sonst dem Üblichen.
+    fn aus(ihr_lokal: &Path, ihr_daten: PathBuf, daten: PathBuf, basis: PathBuf) -> Self {
+        let wahl = Wahl::lesen(&daten);
+        let ihr_rpcs3 = wahl.emulator.unwrap_or_else(|| ihr_lokal.join("rpcs3"));
+        Self {
+            ihre_saves: wahl.spielstaende.unwrap_or_else(|| saves(&ihr_rpcs3)),
+            ihre_figuren: wahl.figuren.unwrap_or_else(|| ihr_daten.join("figures")),
+            ihr_spiel: wahl.spiel,
+            ihr_rpcs3,
+            ihr_daten,
+            lokal: daten.clone(),
+            daten,
+            basis,
+        }
+    }
+
+    fn unsere_saves(&self) -> PathBuf {
+        saves(&self.lokal.join("rpcs3"))
     }
 
     fn spielordner(&self) -> PathBuf {
@@ -68,7 +90,7 @@ impl Orte {
         self.daten.join("werkstatt.json")
     }
 
-    fn eingerichtet(&self) -> bool {
+    pub(crate) fn eingerichtet(&self) -> bool {
         self.lokal.join("rpcs3").join("rpcs3.exe").is_file() && self.basis.join("Spiel").join(FERTIG).is_file()
     }
 }
@@ -114,6 +136,8 @@ pub struct Stand {
     /// Wie viel in der Werkstatt neuer ist als im richtigen Omoio.
     offen: usize,
     ordner: String,
+    /// Woher das Einrichten alles nimmt. Danach leer.
+    quellen: Vec<Quelle>,
     mods: Vec<ModStand>,
 }
 
@@ -141,6 +165,7 @@ fn stand(orte: &Orte) -> Stand {
         zurueck: zettel.zurueck,
         offen: if orte.eingerichtet() { vergleichen(orte, &zettel).iter().filter(|s| s.wir_neu).count() } else { 0 },
         ordner: orte.basis.to_string_lossy().into_owned(),
+        quellen: if orte.eingerichtet() { Vec::new() } else { quellen::zeigen(orte) },
         mods,
     }
 }
@@ -155,7 +180,7 @@ fn nichts_laeuft(app: &AppHandle, orte: &Orte) -> Ergebnis<()> {
     if app.state::<Session>().playing().is_some() || processes::running(&orte.lokal.join("rpcs3").join("rpcs3.exe")) {
         return Err("Beende erst das Spiel in der Werkstatt.".into());
     }
-    if processes::running(&orte.ihr_lokal.join("rpcs3").join("rpcs3.exe")) {
+    if processes::running(&orte.ihr_rpcs3.join("rpcs3.exe")) {
         return Err("Beende erst das Spiel im richtigen Omoio.".into());
     }
     Ok(())
@@ -215,8 +240,8 @@ impl Stueck {
     }
 }
 
-fn saves(omoio_lokal: &Path) -> PathBuf {
-    omoio_lokal.join("rpcs3").join("dev_hdd0").join("home").join("00000001").join("savedata")
+pub(crate) fn saves(rpcs3: &Path) -> PathBuf {
+    rpcs3.join("dev_hdd0").join("home").join("00000001").join("savedata")
 }
 
 /// Der Abdruck einer Datei oder eines ganzen Ordners, und wann zuletzt etwas
@@ -238,17 +263,18 @@ fn abdruck_von(pfad: &Path) -> Option<(String, u64)> {
 
 fn vergleichen(orte: &Orte, zettel: &Merkzettel) -> Vec<Stueck> {
     let mut alle: BTreeMap<String, (PathBuf, PathBuf)> = BTreeMap::new();
-    let seiten = [(&orte.ihr_lokal, &orte.ihr_daten), (&orte.lokal, &orte.daten)];
-    for (lokal, daten) in seiten {
-        for (art, ordner) in [("save", saves(lokal)), ("figur", daten.join("figures"))] {
-            for e in fs::read_dir(&ordner).into_iter().flatten().flatten() {
+    let (unsere_saves, unsere_figuren) = (orte.unsere_saves(), orte.daten.join("figures"));
+    let seiten = [(&orte.ihre_saves, &orte.ihre_figuren), (&unsere_saves, &unsere_figuren)];
+    for (spielstaende, figuren) in seiten {
+        for (art, ordner) in [("save", spielstaende), ("figur", figuren)] {
+            for e in fs::read_dir(ordner).into_iter().flatten().flatten() {
                 let name = e.file_name().to_string_lossy().into_owned();
                 let passt = if art == "save" { e.path().is_dir() } else { name.to_lowercase().ends_with(".sky") && e.path().is_file() };
                 if passt {
                     let paar = if art == "save" {
-                        (saves(&orte.ihr_lokal).join(&name), saves(&orte.lokal).join(&name))
+                        (orte.ihre_saves.join(&name), unsere_saves.join(&name))
                     } else {
-                        (orte.ihr_daten.join("figures").join(&name), orte.daten.join("figures").join(&name))
+                        (orte.ihre_figuren.join(&name), unsere_figuren.join(&name))
                     };
                     alle.insert(format!("{art}/{name}"), paar);
                 }
@@ -282,13 +308,12 @@ fn sicherungsordner(orte: &Orte, zeit: &str, was: &str) -> PathBuf {
     (1..).map(|n| oben.join(if n == 1 { format!("{zeit} {was}") } else { format!("{zeit} {was} ({n})") })).find(|o| !o.exists()).unwrap_or(oben)
 }
 
-fn sichern(lokal: &Path, daten: &Path, nach: &Path) -> Ergebnis<()> {
-    let (savedata, figuren) = (saves(lokal), daten.join("figures"));
+fn sichern(savedata: &Path, figuren: &Path, daten: &Path, nach: &Path) -> Ergebnis<()> {
     if savedata.is_dir() {
-        kern::ordner_kopieren(&savedata, &nach.join("savedata"), &|_| false, &mut |_| {})?;
+        kern::ordner_kopieren(savedata, &nach.join("savedata"), &|_| false, &mut |_| {})?;
     }
     if figuren.is_dir() {
-        kern::ordner_kopieren(&figuren, &nach.join("figures"), &|w| w.starts_with("backups"), &mut |_| {})?;
+        kern::ordner_kopieren(figuren, &nach.join("figures"), &|w| w.starts_with("backups"), &mut |_| {})?;
     }
     for liste in LISTEN {
         if daten.join(liste).is_file() {
@@ -310,9 +335,9 @@ const FAVORITEN: &str = "menu-figures.json";
 fn abgleichen(sagen: Sagen, orte: &Orte, zeit: &str) -> Ergebnis<()> {
     let mut zettel = Merkzettel::lesen(orte);
     let stuecke = vergleichen(orte, &zettel);
-    let mut m = Melder::neu(sagen, "Spielstände holen", kern::ordner_groesse(&saves(&orte.ihr_lokal)) + kern::ordner_groesse(&orte.ihr_daten.join("figures")));
+    let mut m = Melder::neu(sagen, "Spielstände holen", kern::ordner_groesse(&orte.ihre_saves) + kern::ordner_groesse(&orte.ihre_figuren));
     if stuecke.iter().any(|s| s.unser_abdruck.is_some()) {
-        sichern(&orte.lokal, &orte.daten, &sicherungsordner(orte, zeit, "Werkstatt vor dem Holen"))?;
+        sichern(&orte.unsere_saves(), &orte.daten.join("figures"), &orte.daten, &sicherungsordner(orte, zeit, "Werkstatt vor dem Holen"))?;
     }
     for s in &stuecke {
         let Some(abdruck) = &s.ihr_abdruck else { continue };
@@ -399,7 +424,7 @@ fn zurueckschreiben(sagen: Sagen, orte: &Orte, zeit: &str, beide: Beide) -> Erge
         return Ok(ergebnis);
     }
     let mut m = Melder::neu(sagen, "Spielstände zurückschreiben", schreiben.len() as u64);
-    sichern(&orte.ihr_lokal, &orte.ihr_daten, &sicherungsordner(orte, zeit, "Omoio vor dem Zurueckschreiben"))?;
+    sichern(&orte.ihre_saves, &orte.ihre_figuren, &orte.ihr_daten, &sicherungsordner(orte, zeit, "Omoio vor dem Zurueckschreiben"))?;
     let mut figuren = Vec::new();
     for s in schreiben {
         if s.ist_save() {
@@ -426,21 +451,10 @@ fn zurueckschreiben(sagen: Sagen, orte: &Orte, zeit: &str, beide: Beide) -> Erge
 
 fn einrichten(sagen: Sagen, orte: &Orte) -> Ergebnis<()> {
     let ihre = Library::load(&orte.ihr_daten.join("library.json"));
-    let quelle = ihre.find(SPIEL).map_err(|_| "Im richtigen Omoio ist kein SWAP Force für die PS3 (BLES01860).")?;
+    let quelle = quellen::spiel(orte)?;
     let ist_bild = quelle.path.is_file();
-    if !ist_bild && !quelle.path.is_dir() {
-        return Err(format!("Das Spiel liegt nicht mehr unter {}.", quelle.path.display()));
-    }
-    if ist_bild {
-        let mut bild = fs::File::open(&quelle.path).map_err(|e| e.to_string())?;
-        if ps3_image::encrypted(&mut bild) || ps3_image::encrypted_by_3k3y(&mut bild) {
-            return Err("Dieses Disc-Abbild ist verschlüsselt. Die Werkstatt braucht ein unverschlüsseltes oder den Ordner des Spiels.".into());
-        }
-    }
-    let ihr_rpcs3 = orte.ihr_lokal.join("rpcs3");
-    if !ihr_rpcs3.join("rpcs3.exe").is_file() {
-        return Err("Im richtigen Omoio fehlt RPCS3.".into());
-    }
+    quellen::emulator_geht(&orte.ihr_rpcs3)?;
+    let ihr_rpcs3 = orte.ihr_rpcs3.clone();
     let fertig = orte.basis.join("Spiel").join(FERTIG);
     let spiel_groesse = if ist_bild { fs::metadata(&quelle.path).map_or(0, |m| m.len()) } else { kern::ordner_groesse(&quelle.path) };
     let platz = |ort: &Path, noetig: u64| -> Ergebnis<()> {
@@ -457,14 +471,16 @@ fn einrichten(sagen: Sagen, orte: &Orte) -> Ergebnis<()> {
     }
 
     // Der Emulator, mit Firmware, aber ohne das, was er sich selbst wieder holt.
-    let rpcs3_lassen = |w: &str| matches!(w, "dev_hdd1" | "log" | "rpcs3.buf" | "captures" | "savestates" | "config/games.yml");
+    // In vfs.yml kann ein fester Ordner für die Spielstände stehen: mit ihr
+    // schriebe die Werkstatt in die echten.
+    let rpcs3_lassen = |w: &str| matches!(w, "dev_hdd1" | "log" | "rpcs3.buf" | "captures" | "savestates" | "config/games.yml" | "config/vfs.yml" | "vfs.yml");
     let mut m = Melder::neu(sagen, "Emulator kopieren", kern::ordner_groesse(&ihr_rpcs3));
     platz(&orte.lokal, m.gesamt + LUFT)?;
     kern::ordner_kopieren(&ihr_rpcs3, &orte.lokal.join("rpcs3"), &rpcs3_lassen, &mut |n| m.dazu(n))?;
 
     // Einstellungen, Bilder und Listen, aber nicht Spielzeiten, Logs und Kopien.
     let daten_lassen = |w: &str| {
-        matches!(w, "logs" | "saves" | "saves-owed.json" | "library.json" | "playtime.json" | "away" | "visitors" | "runs" | "werkstatt.json" | "moving-saves.json" | "unpacking.txt")
+        matches!(w, "logs" | "saves" | "saves-owed.json" | "library.json" | "playtime.json" | "away" | "visitors" | "runs" | "werkstatt.json" | "moving-saves.json" | "unpacking.txt" | quellen::DATEI)
             || w.starts_with("figures/backups")
     };
     kern::ordner_kopieren(&orte.ihr_daten, &orte.daten, &daten_lassen, &mut |_| {})?;
@@ -551,6 +567,19 @@ pub async fn werkstatt_einrichten(app: AppHandle) -> Ergebnis<Stand> {
     Ok(stand)
 }
 
+/// Merkt sich vor dem Einrichten, wo etwas liegt, oder nimmt mit `None`
+/// wieder das Übliche.
+#[tauri::command]
+pub async fn werkstatt_quelle(app: AppHandle, art: Art, pfad: Option<PathBuf>) -> Ergebnis<Stand> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let _allein = ARBEIT.try_lock().map_err(|_| "Die Werkstatt ist noch beschäftigt.")?;
+        quellen::waehlen(&Orte::neu(&app)?, art, pfad)?;
+        Ok(stand(&Orte::neu(&app)?))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub async fn werkstatt_abgleichen(app: AppHandle, zeit: String) -> Ergebnis<Stand> {
     arbeiten(app, move |sagen, orte| abgleichen(sagen, orte, &zeit)).await.map(|(_, stand)| stand)
@@ -560,7 +589,7 @@ pub async fn werkstatt_abgleichen(app: AppHandle, zeit: String) -> Ergebnis<Stan
 pub async fn werkstatt_zurueckschreiben(app: AppHandle, zeit: String, beide: Beide) -> Ergebnis<Zurueck> {
     let schreiben = move |sagen: Sagen, orte: &Orte| {
         // Ein offenes Omoio kann selbst gerade an seinen Listen schreiben.
-        if processes::running(&orte.ihr_lokal.join("omoio.exe")) {
+        if quellen::omoio_laeuft() {
             return Err("Schließe erst dein richtiges Omoio, dann klick noch einmal.".to_string());
         }
         zurueckschreiben(sagen, orte, &zeit, beide)
@@ -625,16 +654,19 @@ mod tests {
     fn werkstatt_von_vorne_bis_hinten() {
         let (Some(iso), Some(mods)) = (std::env::var_os("WERKSTATT_ISO"), std::env::var_os("WERKSTATT_MODS")) else { return };
         let t = std::env::temp_dir().join(format!("werkstatt-{}", std::process::id()));
-        let o = Orte { ihr_lokal: t.join("L/Omoio"), ihr_daten: t.join("R/Omoio"), lokal: t.join("Mods/Programm/Daten"), daten: t.join("Mods/Programm/Daten"), basis: t.join("Mods") };
+        let ihr_lokal = t.join("L/Omoio");
+        let o = Orte::aus(&ihr_lokal, t.join("R/Omoio"), t.join("Mods/Programm/Daten"), t.join("Mods"));
         let schreibe = |p: PathBuf, b: &[u8]| {
             fs::create_dir_all(p.parent().unwrap()).unwrap();
             fs::write(p, b).unwrap();
         };
         let save = "rpcs3/dev_hdd0/home/00000001/savedata/BLES01860_SWAPFORCE_0/SYS-DATA";
-        schreibe(o.ihr_lokal.join("rpcs3/rpcs3.exe"), b"exe");
-        schreibe(o.ihr_lokal.join("rpcs3/dev_hdd1/caches/BLES01860_X/data.1"), b"alt");
-        schreibe(o.ihr_lokal.join("rpcs3/config/games.yml"), b"alt");
-        schreibe(o.ihr_lokal.join(save), b"stand 1");
+        schreibe(ihr_lokal.join("rpcs3/rpcs3.exe"), b"exe");
+        schreibe(ihr_lokal.join("rpcs3/dev_flash/vsh/etc/version.txt"), b"release:04.9300:");
+        schreibe(ihr_lokal.join("rpcs3/config/vfs.yml"), b"fremd");
+        schreibe(ihr_lokal.join("rpcs3/dev_hdd1/caches/BLES01860_X/data.1"), b"alt");
+        schreibe(ihr_lokal.join("rpcs3/config/games.yml"), b"alt");
+        schreibe(ihr_lokal.join(save), b"stand 1");
         schreibe(o.ihr_daten.join("figures/Chop Chop.sky"), b"figur 1");
         schreibe(o.ihr_daten.join("figures/Backups/x.sky"), b"alt");
         schreibe(o.ihr_daten.join("menu-figures.json"), br#"{"favourites":["Chop Chop.sky"],"pairs":[]}"#);
@@ -648,11 +680,12 @@ mod tests {
         })
         .unwrap();
         kern::ordner_kopieren(Path::new(&mods), &o.mods(), &|_| false, &mut |_| {}).unwrap();
-        let vorher = (abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten));
+        let vorher = (abdruck(&ihr_lokal), abdruck(&o.ihr_daten));
 
         einrichten(&|_| {}, &o).unwrap();
         assert!(o.eingerichtet());
         assert!(!o.lokal.join("rpcs3/dev_hdd1").exists() && !o.lokal.join("rpcs3/config/games.yml").exists());
+        assert!(!o.lokal.join("rpcs3/config/vfs.yml").exists(), "sonst schriebe die Werkstatt vielleicht in die echten Spielstände");
         assert!(!o.daten.join("figures/Backups").exists());
         assert_eq!(Library::load(&o.daten.join("library.json")).find(SPIEL).unwrap().path, o.spielordner());
         assert_eq!(fs::read(o.lokal.join(save)).unwrap(), b"stand 1");
@@ -671,13 +704,13 @@ mod tests {
         fs::remove_file(&favoriten).unwrap();
         abgleichen(&|_| {}, &o, "noch einmal").unwrap();
         assert!(fs::read_to_string(&favoriten).unwrap().contains("Chop Chop.sky"), "ohne eigene Liste kommt die andere");
-        assert_eq!((abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten)), vorher, "Holen lässt das richtige Omoio in Ruhe");
+        assert_eq!((abdruck(&ihr_lokal), abdruck(&o.ihr_daten)), vorher, "Holen lässt das richtige Omoio in Ruhe");
 
         // Zurückschreiben: nichts Neues, dann Neues hier, dann auf beiden Seiten.
         let zurueck = |beide| zurueckschreiben(&|_| {}, &o, "z", beide).unwrap();
         let figur = "figures/Chop Chop.sky";
         assert!(zurueck(Beide::Fragen).geschrieben.is_empty());
-        assert_eq!((abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten)), vorher);
+        assert_eq!((abdruck(&ihr_lokal), abdruck(&o.ihr_daten)), vorher);
         schreibe(o.ihr_daten.join("made-figures.json"), br#"{"Alt.sky":[1,0]}"#);
         fs::write(o.lokal.join(save), b"stand 2").unwrap();
         fs::write(o.daten.join(figur), b"figur 2").unwrap();
@@ -685,7 +718,7 @@ mod tests {
         fs::write(o.daten.join("made-figures.json"), br#"{"Neu.sky":[7,0]}"#).unwrap();
         assert_eq!(stand(&o).offen, 3);
         assert_eq!(zurueck(Beide::Fragen).geschrieben.len(), 3);
-        assert_eq!(fs::read(o.ihr_lokal.join(save)).unwrap(), b"stand 2");
+        assert_eq!(fs::read(ihr_lokal.join(save)).unwrap(), b"stand 2");
         assert_eq!(fs::read(o.ihr_daten.join(figur)).unwrap(), b"figur 2");
         assert_eq!(fs::read(o.ihr_daten.join("figures/Neu.sky")).unwrap(), b"neu");
         let liste = fs::read_to_string(o.ihr_daten.join("made-figures.json")).unwrap();
@@ -698,24 +731,24 @@ mod tests {
         fs::write(o.lokal.join(save), b"stand 3").unwrap();
         let r = zurueck(Beide::Fragen);
         assert_eq!((r.geschrieben.len(), r.beide), (0, vec!["Chop Chop".to_string()]));
-        assert_eq!(fs::read(o.ihr_lokal.join(save)).unwrap(), b"stand 2", "erst fragen, dann schreiben");
+        assert_eq!(fs::read(ihr_lokal.join(save)).unwrap(), b"stand 2", "erst fragen, dann schreiben");
         assert_eq!(zurueck(Beide::Lassen).geschrieben, ["BLES01860_SWAPFORCE_0"]);
         assert_eq!(fs::read(o.ihr_daten.join(figur)).unwrap(), b"figur 3 dort");
         assert_eq!(zurueck(Beide::Ersetzen).geschrieben, ["Chop Chop"]);
         assert_eq!(fs::read(o.ihr_daten.join(figur)).unwrap(), b"figur 3 hier");
 
         // Nur im richtigen Omoio gespielt: das bleibt dort.
-        fs::write(o.ihr_lokal.join(save), b"stand 4 dort").unwrap();
+        fs::write(ihr_lokal.join(save), b"stand 4 dort").unwrap();
         assert!(zurueck(Beide::Ersetzen).geschrieben.is_empty());
-        assert_eq!(fs::read(o.ihr_lokal.join(save)).unwrap(), b"stand 4 dort");
+        assert_eq!(fs::read(ihr_lokal.join(save)).unwrap(), b"stand 4 dort");
 
         // Eine Werkstatt der ersten Fassung hat keine Abdrücke, nur die Zeit.
         let ohne = Merkzettel { abgleich: Some(jetzt() - 1000), ..Default::default() };
         let vor = SystemTime::now() - std::time::Duration::from_secs(2000);
-        fs::File::options().write(true).open(o.ihr_lokal.join(save)).unwrap().set_modified(vor).unwrap();
+        fs::File::options().write(true).open(ihr_lokal.join(save)).unwrap().set_modified(vor).unwrap();
         let s = vergleichen(&o, &ohne).into_iter().find(|s| s.ist_save()).unwrap();
         assert!(s.wir_neu && !s.ihr_neu);
-        let vorher = (abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten));
+        let vorher = (abdruck(&ihr_lokal), abdruck(&o.ihr_daten));
 
         let spiel = abdruck(&o.spielordner());
         schreibe(o.lokal.join("rpcs3/dev_hdd1/caches/BLES01860_X/data.1"), b"alt");
@@ -728,7 +761,7 @@ mod tests {
         mods_setzen(&o, Vec::new()).unwrap();
         assert_eq!(abdruck(&o.spielordner()), spiel);
 
-        assert_eq!((abdruck(&o.ihr_lokal), abdruck(&o.ihr_daten)), vorher, "das richtige Omoio blieb unberührt");
+        assert_eq!((abdruck(&ihr_lokal), abdruck(&o.ihr_daten)), vorher, "das richtige Omoio blieb unberührt");
         fs::remove_dir_all(&t).unwrap();
     }
 }

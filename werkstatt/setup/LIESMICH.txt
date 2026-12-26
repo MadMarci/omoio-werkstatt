@@ -1,0 +1,26 @@
+﻿OMOIO WERKSTATT
+===============
+Mods für Skylanders SWAP Force (PS3, BLES01860), neben deinem normalen Omoio.
+
+STARTEN
+1. "Omoio Werkstatt" auf dem Desktop öffnen.
+2. Prüfen, ob Spiel, Emulator und Spielstände richtig gefunden wurden.
+   Sonst mit "Ändern" selbst auswählen.
+3. "Jetzt einrichten" klicken und ein paar Minuten warten.
+4. In der Library SWAP Force starten. Mods schaltest du auf der Seite
+   "Werkstatt" an und aus.
+
+SPIELSTÄNDE
+Die Werkstatt spielt auf einer Kopie. "Spielstände holen" kopiert aus deinem
+Omoio in die Werkstatt. In dein Omoio schreibt nur der Knopf
+"Zurückschreiben". Was ersetzt wird, liegt danach unter "Sicherungen".
+
+GUT ZU WISSEN
+- Diesen Ordner nicht verschieben oder umbenennen, sonst findet die Werkstatt
+  das Spiel nicht mehr.
+- Neue Fassung: einfach das neue Setup starten, alles andere bleibt.
+- Entfernen: Windows-Einstellungen, Apps, "Omoio Werkstatt".
+- Es ist kein Spiel, kein Emulator und keine Firmware dabei.
+
+Gebaut aus Omoio 0.5.1 von Bertram Bech (MIT-Lizenz). Kein offizielles
+Omoio, Fehler hier bitte nicht dort melden.

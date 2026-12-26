@@ -48,6 +48,7 @@ mod whats_new;
 mod ort;
 mod werkstatt;
 mod werkstatt_kern;
+mod werkstatt_quellen;
 mod window_place;
 #[cfg(test)]
 mod window_commands;
@@ -203,6 +204,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             werkstatt::werkstatt_stand,
             werkstatt::werkstatt_einrichten,
+            werkstatt::werkstatt_quelle,
             werkstatt::werkstatt_abgleichen,
             werkstatt::werkstatt_zurueckschreiben,
             werkstatt::werkstatt_verknuepfung,

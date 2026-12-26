@@ -27,6 +27,7 @@ docs/
 
 # Omoio Werkstatt: gebautes Paket und alles, was vom Spiel stammt
 werkstatt/paket/
+werkstatt/paket-setup/
 *.pak
 *.iso
 *.rvz

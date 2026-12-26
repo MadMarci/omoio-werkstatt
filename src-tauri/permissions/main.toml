@@ -10,6 +10,7 @@ description = "Everything Omoio's own window can ask for"
 commands.allow = [
     "werkstatt_stand",
     "werkstatt_einrichten",
+    "werkstatt_quelle",
     "werkstatt_abgleichen",
     "werkstatt_zurueckschreiben",
     "werkstatt_verknuepfung",

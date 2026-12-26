@@ -162,3 +162,12 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Wo eine Quelle liegt. Lange Wege brechen um, statt den Knopf wegzuschieben. */
+.wk-pfad {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
