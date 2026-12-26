@@ -38,6 +38,7 @@ Spielständen. Gebastelt wird in der Omoio Werkstatt.
 - Portal-Menü (Favoriten, Leerräumen, Tasten): `werkstatt/doku/PORTAL.md`. Neue Befehle
   dafür auch in `src-tauri/permissions/portal.toml`
 - Bauen und testen: `werkstatt/bauen.sh testen`
+- Eigene Figuren: `werkstatt/figuren/<name>` mit README, Mod, Modell und Bildern
 - Portal-Menü ohne Spiel ansehen und prüfen: `python3 test/portal/ansehen.py bilder`
 
 ## Dateien auf den PC bringen

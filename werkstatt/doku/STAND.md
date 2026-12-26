@@ -22,6 +22,9 @@ Zuletzt nachgeführt: 26.12.2026
 - [x] Arenen ändern: Objekte in der `.mua` versetzen (Kollision und Rückstoß wandern
       mit) und die Sperre einer Arena in `arena_selection.igz` aufheben. Im Spiel
       bestätigt am 26.12.2026 mit dem Testmod „Arena-Test Sand-Fallgrube“
+- [ ] Eigener Skylander „Master Debater“, Stufe 1 auf Basis von Grim Creeper: Farben, Tempo,
+      Angriffszeiten. An einer Kopie geprüft, im Spiel noch nicht bestätigt. Das Aussehen
+      ist abgenommen. Alles dazu in `werkstatt/figuren/master-debater`
 - [ ] Werte in einem Skript (`.vvl`): nur an Kopien geprüft. Der Testmod „Super
       Chop Chop“ wird entfernt, ohne dass ein Ergebnis aus dem Spiel vorliegt
 

@@ -77,6 +77,21 @@ Bausteine aus anderen Leveln: `SpawnerComponentData`, `TimerComponentData`,
 `TeleporterComponentData`, `BouncePadComponentData`, `LaunchPathComponentData`,
 `HazardTriggerVolumeComponentData`, `DamageMultiplierBuffComponentData`.
 
+## Texturen (`textures\*.igz`)
+Geprüft an Eruptor, Chop Chop, Drill Sergeant und Grim Creeper. Big Endian, nur die
+Bilddaten selbst sind Little Endian wie am PC.
+
+- Ab 0x18 stehen vier Abschnitte zu 16 Byte: Anfang, Größe, Ausrichtung, Anzahl.
+- Die Bilddaten beginnen 0x80 Byte hinter dem Anfang des vierten Abschnitts.
+- Der dritte Abschnitt nennt Breite, Höhe, 1 und Zahl der Größenstufen, je 2 Byte.
+- `colormap_*` der Figuren sind DXT1 (1024 x 1024, 6 Stufen), Porträts
+  `juicestandard_*` DXT5 (256 x 128). Porträts liegen gedreht.
+- `composite3_*` sind Masken für Glanz und Ähnliches, keine sichtbaren Farben (vermutet).
+
+`werkzeuge/textur.py` liest beides und schreibt DXT1. Die Mod-Art `umfaerben` kann nur
+DXT5. Für Figuren kommt die neue Textur darum als ganze Datei unter `archive` in die Mod.
+Einspielen und Zurücksetzen ist an einer Kopie geprüft, im Spiel noch nicht bestätigt.
+
 ## Andere Versionen und Werkzeuge
 - Spyro's Adventure auf der PS3 (BLES01272) ist eine andere Umsetzung mit eigenen
   Formaten (`.lxb`, `.str`, `.apk`). Die Wii-Fassung läuft laut Omoio besser.
@@ -97,4 +112,11 @@ wirken im Spiel, das ist bestätigt. Die übrigen Werte sind noch nicht ausprobi
 - Eruptors Ausbruch: Aufladen `Blast` 0,45 s, mit „Schnelle Eruption“ `QuickBlast`
   0,1 s. Danach folgt `clip_eruption_blast` mit Lava ab etwa 0,04 s.
 - Lavaklumpen fliegen schon nach 0,085 s los, dort gibt es nichts zu verkürzen.
+- Grundwerte stehen in `_characterdata.igx` unter `BaseAttributes`: `_maximumHealth`,
+  `_baseResistance`, `_speed`, `_criticalHitChance`. Beispiele für Leben und Tempo:
+  Eruptor 290/35, Chop Chop 300/50, Drill Sergeant 290/43, Hex 270/43, Ghost Roaster
+  280/43, Grim Creeper (`reaper`) 250/43.
+- Kombos: `CCEBeginAttackTransitionWindow` bestimmt, ab wann der nächste Hieb folgen darf,
+  `CCEBeginRunTransitionWindow`, ab wann man weiterlaufen kann. `CCEAtkRegion` ist der
+  Treffer selbst mit `_time` und `_duration`. Das Fenster nicht vor sein Ende legen.
 - Welche Taste welchen Angriff auslöst, ist noch nicht nachgesehen.
